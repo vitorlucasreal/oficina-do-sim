@@ -32,6 +32,7 @@ import AuthModal from "./components/AuthModal";
 import AdminPanel from "./components/admin/AdminPanel";
 import MyAccount from "./pages/MyAccount";
 import MobileBottomNav from "./components/MobileBottomNav";
+import CategoryIllustration from "./components/CategoryIllustration";
 
 // Hooks
 import { useAuth } from "./hooks/useAuth";
@@ -59,22 +60,12 @@ import { initGA, trackPageView } from "./lib/analytics";
 export default function App() {
   const { session, user, profile, signOut } = useAuth();
   const { products, loading: productsLoading, error: productsError } = useProducts();
-  const { activeCategories, featuredHomeCategories } = useCategories();
+  const { activeCategories, featuredHomeCategories, refetch: refetchCategories } = useCategories();
   const [currentView, setView] = useState<string>("home");
   const [selectedShopCategory, setSelectedShopCategory] = useState<string>("all");
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [authView, setAuthView] = useState<"login" | "signup" | "recovery" | "update_password">("login");
   const { cart, addToCart, removeFromCart, updateQuantity, clearCart } = useCartSync(user);
-  const collectionsScrollRef = useRef<HTMLDivElement>(null);
-
-  const handleCollectionsScroll = (direction: "left" | "right") => {
-    if (!collectionsScrollRef.current) return;
-    const scrollAmount = collectionsScrollRef.current.clientWidth >= 640 ? 440 : 200;
-    collectionsScrollRef.current.scrollBy({
-      left: direction === "left" ? -scrollAmount : scrollAmount,
-      behavior: "smooth",
-    });
-  };
 
   useEffect(() => {
     // Initialize GA4
@@ -244,11 +235,18 @@ export default function App() {
   const featuredProducts = products.slice(0, 4);
 
   if (currentView === "admin" && profile && (profile.role === "admin" || profile.role === "owner")) {
-    return <AdminPanel onClose={() => setView("home")} />;
+    return (
+      <AdminPanel
+        onClose={() => {
+          refetchCategories();
+          setView("home");
+        }}
+      />
+    );
   }
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-offwhite text-charcoal font-sans selection:bg-gold-light selection:text-gold-dark overflow-x-hidden pb-16 lg:pb-0">
+    <div className="min-h-screen flex flex-col justify-between bg-offwhite text-charcoal font-sans selection:bg-gold-light selection:text-gold-dark overflow-x-hidden pb-24 lg:pb-0">
       
       {/* Toast Notification Box */}
       <AnimatePresence>
@@ -382,98 +380,38 @@ export default function App() {
                 />
               )}
 
-              {/* Compact Categories / Collections Carousel */}
-              <section id="categories-grid" className="py-10 sm:py-16 bg-offwhite overflow-hidden">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                  
-                  <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
-                    <span className="text-[11px] sm:text-xs uppercase tracking-widest text-gold-dark font-bold bg-gold-light/60 px-3.5 py-1 rounded-full">
-                      Mimos Exclusivos
+              {/* Cloud Balloons Categories / Collections */}
+              <section id="categories-grid" className="py-12 sm:py-16 md:py-20 bg-gradient-to-b from-white via-offwhite to-pink-light/20 overflow-hidden relative">
+                {/* Delicados detalhes de fundo */}
+                <div className="absolute inset-0 pointer-events-none opacity-40">
+                  <div className="absolute -top-12 left-1/4 w-72 h-72 rounded-full bg-pink-light/40 blur-3xl" />
+                  <div className="absolute top-1/2 right-10 w-80 h-80 rounded-full bg-gold-light/30 blur-3xl" />
+                </div>
+
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                  <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-8">
+                    <span className="inline-block text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-gold-dark font-bold bg-gold-light/60 px-3.5 py-1 rounded-full border border-gold-default/20">
+                      Categorias em Destaque
                     </span>
-                    <h2 className="font-serif text-2xl sm:text-3xl md:text-4xl text-charcoal font-semibold mt-3 tracking-wide">
-                      Navegar pelas Coleções
+                    <h2 className="font-serif text-2xl sm:text-3xl md:text-4xl text-charcoal font-semibold mt-2.5 tracking-wide">
+                      Navegar pelas Categorias
                     </h2>
-                    <p className="text-charcoal/75 text-xs sm:text-sm md:text-base mt-2.5">
-                      Criamos uma variedade primorosa de mimos e embalagens. Escolha o seu tema predileto para começar a personalizar.
-                    </p>
                   </div>
 
                   {featuredHomeCategories.length > 0 ? (
-                    <div className="relative group/collections">
-                      {/* Setas de navegação desktop */}
-                      <button
-                        type="button"
-                        onClick={() => handleCollectionsScroll("left")}
-                        className="hidden sm:flex absolute left-0 top-1/2 -translate-y-1/2 -translate-x-3 lg:-translate-x-5 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 hover:bg-white text-charcoal/80 hover:text-gold-dark border border-pink-default/30 hover:border-gold-default/50 shadow-sm hover:shadow-md items-center justify-center transition-all opacity-70 group-hover/collections:opacity-100 hover:scale-105 cursor-pointer focus:outline-none"
-                        aria-label="Coleções anteriores"
-                      >
-                        <ChevronLeft size={18} />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleCollectionsScroll("right")}
-                        className="hidden sm:flex absolute right-0 top-1/2 -translate-y-1/2 translate-x-3 lg:translate-x-5 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 hover:bg-white text-charcoal/80 hover:text-gold-dark border border-pink-default/30 hover:border-gold-default/50 shadow-sm hover:shadow-md items-center justify-center transition-all opacity-70 group-hover/collections:opacity-100 hover:scale-105 cursor-pointer focus:outline-none"
-                        aria-label="Próximas coleções"
-                      >
-                        <ChevronRight size={18} />
-                      </button>
-
-                      {/* Carrossel Horizontal Compacto */}
-                      <div
-                        ref={collectionsScrollRef}
-                        className="flex gap-3 sm:gap-5 overflow-x-auto pb-4 pt-1 px-4 sm:px-2 -mx-4 sm:mx-0 snap-x snap-mandatory no-scrollbar scrollbar-none justify-start md:justify-center"
-                        style={{
-                          scrollbarWidth: "none",
-                          msOverflowStyle: "none",
-                          WebkitOverflowScrolling: "touch",
-                        }}
-                      >
-                        {featuredHomeCategories.map((cat, idx) => (
-                          <div
-                            key={cat.id || idx}
-                            onClick={() => {
-                              setSelectedShopCategory(cat.id);
-                              setView("shop");
-                              window.scrollTo({ top: 300, behavior: "smooth" });
-                            }}
-                            className="shrink-0 w-[170px] sm:w-[195px] md:w-[210px] lg:w-[225px] bg-white rounded-2xl border border-pink-default/20 overflow-hidden group cursor-pointer hover:border-gold-default/40 transition-all duration-300 shadow-xs hover:shadow-md flex flex-col justify-between snap-start select-none"
-                          >
-                            {/* Imagem proporcional quadrada idêntica aos produtos */}
-                            <div className="aspect-square overflow-hidden bg-pink-light/30 relative shrink-0">
-                              <img
-                                src={cat.image_url || cat.image}
-                                alt={cat.name}
-                                loading="lazy"
-                                referrerPolicy="no-referrer"
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                              />
-                              <div className="absolute inset-0 bg-charcoal/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                            </div>
-
-                            {/* Conteúdo com footprint visual idêntico aos produtos */}
-                            <div className="p-3 sm:p-3.5 text-left flex flex-col flex-1 justify-between gap-1.5 bg-gradient-to-b from-white to-offwhite/50">
-                              <div>
-                                <h4 className="font-sans text-[13px] sm:text-[14px] font-semibold text-charcoal group-hover:text-gold-dark transition-colors line-clamp-1 leading-snug flex items-center justify-between gap-1">
-                                  <span className="truncate">{cat.name}</span>
-                                  <ArrowRight size={13} className="text-gold-dark group-hover:text-gold-default group-hover:translate-x-0.5 transition-all shrink-0" />
-                                </h4>
-                                {cat.description && (
-                                  <p className="text-[11px] sm:text-[11.5px] text-charcoal/65 mt-0.5 leading-tight line-clamp-2">
-                                    {cat.description}
-                                  </p>
-                                )}
-                              </div>
-
-                              <div className="pt-1.5 border-t border-pink-default/15 flex items-center justify-between mt-auto">
-                                <span className="text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-wider text-gold-dark group-hover:text-gold-default border-b border-transparent group-hover:border-gold-default pb-0.5 transition-all font-sans whitespace-nowrap">
-                                  Ver Coleção
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 sm:gap-4 md:gap-5 justify-center max-w-6xl mx-auto">
+                      {featuredHomeCategories.map((cat, idx) => (
+                        <CategoryIllustration
+                          key={cat.id || idx}
+                          category={cat}
+                          variantIndex={idx}
+                          onClick={() => {
+                            setSelectedShopCategory(cat.id);
+                            setView("shop");
+                            window.scrollTo({ top: 300, behavior: "smooth" });
+                          }}
+                        />
+                      ))}
                     </div>
                   ) : null}
 

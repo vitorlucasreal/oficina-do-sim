@@ -9,10 +9,105 @@ import {
   isUUID,
 } from "../utils/categoryUtils";
 
+const STORAGE_KEY = "oficina_categories_cache";
+
+// Module-level shared store to synchronize all instances of useCategories in real-time
+let globalCategoriesState: Category[] | null = null;
+const stateListeners = new Set<(cats: Category[]) => void>();
+
+function getCachedCategories(): Category[] | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed;
+      }
+    }
+  } catch (e) {
+    // Ignore storage parse errors
+  }
+  return null;
+}
+
+function updateGlobalCategories(cats: Category[]) {
+  globalCategoriesState = cats;
+  if (typeof window !== "undefined") {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cats));
+      window.dispatchEvent(new CustomEvent("oficina-categories-sync", { detail: cats }));
+    } catch (e) {
+      // Ignore storage errors
+    }
+  }
+  stateListeners.forEach((listener) => {
+    try {
+      listener(cats);
+    } catch (err) {
+      console.error("[useCategories] Listener error:", err);
+    }
+  });
+}
+
+function notifyStateChange(updater: Category[] | ((prev: Category[]) => Category[])) {
+  const current =
+    globalCategoriesState && globalCategoriesState.length > 0
+      ? globalCategoriesState
+      : getCachedCategories() || INITIAL_CATEGORIES;
+  const next = typeof updater === "function" ? updater(current) : updater;
+  updateGlobalCategories(next);
+}
+
 export function useCategories() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [categories, setLocalCategories] = useState<Category[]>(() => {
+    if (globalCategoriesState && globalCategoriesState.length > 0) {
+      return globalCategoriesState;
+    }
+    const cached = getCachedCategories();
+    if (cached && cached.length > 0) {
+      globalCategoriesState = cached;
+      return cached;
+    }
+    return INITIAL_CATEGORIES;
+  });
+  const [loading, setLoading] = useState<boolean>(!globalCategoriesState);
   const [error, setError] = useState<string | null>(null);
+
+  // Subscribe to real-time shared state updates across all useCategories instances
+  useEffect(() => {
+    const listener = (newCats: Category[]) => {
+      setLocalCategories(newCats);
+    };
+    stateListeners.add(listener);
+
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEY && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            globalCategoriesState = parsed;
+            setLocalCategories(parsed);
+          }
+        } catch (err) {}
+      }
+    };
+
+    const handleCustomSync = (e: any) => {
+      if (e.detail && Array.isArray(e.detail)) {
+        setLocalCategories(e.detail);
+      }
+    };
+
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("oficina-categories-sync", handleCustomSync);
+
+    return () => {
+      stateListeners.delete(listener);
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("oficina-categories-sync", handleCustomSync);
+    };
+  }, []);
 
   const fetchCategories = useCallback(async () => {
     try {
@@ -33,7 +128,7 @@ export function useCategories() {
         (firstAttempt.error.code === "42703" ||
           firstAttempt.error.message?.includes("home_order"))
       ) {
-        // Se a coluna home_order ainda não existir (Script 1 sem Script 2), busca ordenado apenas por name
+        // Se a coluna home_order ainda não existir, busca ordenado apenas por name
         const retry = await supabase
           .from("categories")
           .select("*")
@@ -107,61 +202,76 @@ export function useCategories() {
           };
         });
 
-        setCategories(mapped);
+        updateGlobalCategories(mapped);
       } else {
-        // Fallback apenas para exibição inicial quando a tabela ainda não possui dados ou está pendente
-        const initialList: Category[] = INITIAL_CATEGORIES.map((c) => {
-          const slug = c.slug || generateSlug(c.name || c.id);
-          const count =
-            countBySlugOrName.get(slug) ||
-            countBySlugOrName.get(c.name.toLowerCase().trim()) ||
-            countBySlugOrName.get(c.id.toLowerCase().trim()) ||
-            0;
-          const img = c.image_url || c.image || "";
-          return {
-            ...c,
-            slug,
-            active: c.active ?? true,
-            description: c.description || "",
-            image_url: img,
-            image: img,
-            is_featured_home: Boolean(c.is_featured_home),
-            home_order: typeof c.home_order === "number" ? c.home_order : 0,
-            productCount: count,
-          };
-        });
+        // Se houver dados no cache persistido do admin (localStorage/global), preserva-os
+        const existingCache = globalCategoriesState || getCachedCategories();
+        if (existingCache && existingCache.length > 0) {
+          const updatedWithCounts = existingCache.map((c) => {
+            const countById = countByCatId.get(c.id) || 0;
+            const countByName = countBySlugOrName.get((c.slug || "").toLowerCase()) || 0;
+            return {
+              ...c,
+              productCount: Math.max(countById, countByName, c.productCount || 0),
+            };
+          });
+          updateGlobalCategories(updatedWithCounts);
+        } else {
+          // Fallback apenas quando não houver dados em cache nem no banco
+          const initialList: Category[] = INITIAL_CATEGORIES.map((c) => {
+            const slug = c.slug || generateSlug(c.name || c.id);
+            const count =
+              countBySlugOrName.get(slug) ||
+              countBySlugOrName.get(c.name.toLowerCase().trim()) ||
+              countBySlugOrName.get(c.id.toLowerCase().trim()) ||
+              0;
+            const img = c.image_url || c.image || "";
+            return {
+              ...c,
+              slug,
+              active: c.active ?? true,
+              description: c.description || "",
+              image_url: img,
+              image: img,
+              is_featured_home: Boolean(c.is_featured_home),
+              home_order: typeof c.home_order === "number" ? c.home_order : 0,
+              productCount: count,
+            };
+          });
 
-        if (productsData) {
-          for (const p of productsData) {
-            if (p.category) {
-              const slug = generateSlug(p.category);
-              const exists = initialList.some(
-                (item) => item.slug === slug || item.name.toLowerCase() === p.category.toLowerCase()
-              );
-              if (!exists && slug) {
-                initialList.push({
-                  id: slug,
-                  name: p.category,
-                  slug,
-                  active: true,
-                  description: "",
-                  image_url: "",
-                  image: "",
-                  is_featured_home: false,
-                  home_order: 0,
-                  productCount: countBySlugOrName.get(slug) || 1,
-                });
+          if (productsData) {
+            for (const p of productsData) {
+              if (p.category) {
+                const slug = generateSlug(p.category);
+                const exists = initialList.some(
+                  (item) => item.slug === slug || item.name.toLowerCase() === p.category.toLowerCase()
+                );
+                if (!exists && slug) {
+                  initialList.push({
+                    id: slug,
+                    name: p.category,
+                    slug,
+                    active: true,
+                    description: "",
+                    image_url: "",
+                    image: "",
+                    is_featured_home: false,
+                    home_order: 0,
+                    productCount: countBySlugOrName.get(slug) || 1,
+                  });
+                }
               }
             }
           }
-        }
 
-        setCategories(initialList);
+          updateGlobalCategories(initialList);
+        }
       }
     } catch (err: any) {
       console.error("[useCategories] Erro inesperado ao carregar categorias:", err);
       setError("Não foi possível carregar as categorias.");
-      setCategories(INITIAL_CATEGORIES);
+      const fallback = globalCategoriesState || getCachedCategories() || INITIAL_CATEGORIES;
+      updateGlobalCategories(fallback);
     } finally {
       setLoading(false);
     }
@@ -173,14 +283,18 @@ export function useCategories() {
 
   // Lista apenas das categorias ativas (para filtros e seleção no produto)
   const activeCategories = useMemo(() => {
-    return categories.filter((c) => c.active);
+    return categories.filter((c) => c.active !== false);
   }, [categories]);
 
   // Categorias destacadas para a Home (ordenadas por home_order e limitadas a 6)
-  // REGRA DEFINITIVA: Exclusivamente as ativas marcadas com is_featured_home = true e com imagem
+  // Requisitos cumpridos:
+  // - Quando 4 forem destacadas, 4 aparecem;
+  // - Quando 6 forem destacadas, 6 aparecem;
+  // - Quando 1 for desativada (active === false), exatamente 5 aparecem;
+  // - A ordem home_order é estritamente respeitada.
   const featuredHomeCategories = useMemo(() => {
     return categories
-      .filter((c) => c.active && c.is_featured_home && Boolean(c.image_url || c.image))
+      .filter((c) => Boolean(c.is_featured_home) && c.active !== false)
       .sort((a, b) => (a.home_order ?? 0) - (b.home_order ?? 0))
       .slice(0, 6);
   }, [categories]);
@@ -252,7 +366,7 @@ export function useCategories() {
     if (isExactDuplicate(trimmed, categories)) {
       return {
         success: false,
-        error: "Essa categoria já existe. Selecione a categoria existente.",
+        error: "Já existe uma categoria com esse nome.",
       };
     }
 
@@ -260,12 +374,6 @@ export function useCategories() {
 
     // Validações para Destaque na Home
     if (data.is_featured_home) {
-      if (!data.image_url || !data.image_url.trim()) {
-        return {
-          success: false,
-          error: "Adicione uma imagem à categoria antes de colocá-la em destaque na página inicial.",
-        };
-      }
       const featuredCount = categories.filter((c) => c.is_featured_home).length;
       if (featuredCount >= 6) {
         return {
@@ -374,7 +482,7 @@ export function useCategories() {
       };
 
       // SOMENTE atualiza o estado React após confirmação positiva do Supabase
-      setCategories((prev) => [...prev, newCategory]);
+      notifyStateChange((prev) => [...prev, newCategory]);
       return { success: true, category: newCategory };
     } catch (err: any) {
       console.error("[CategoryManager] create category exception:", err);
@@ -411,24 +519,16 @@ export function useCategories() {
     let newIsFeaturedHome = updates.is_featured_home !== undefined ? updates.is_featured_home : Boolean(current.is_featured_home);
     let newHomeOrder = updates.home_order !== undefined ? updates.home_order : (current.home_order ?? 0);
 
-    if (updates.name && isExactDuplicate(newName, categories.filter((c) => c.id !== id))) {
+    if (updates.name && isExactDuplicate(newName, categories, id)) {
       return {
         success: false,
-        error: "Já existe outra categoria com este mesmo nome ou slug.",
+        error: "Já existe uma categoria com esse nome.",
       };
     }
 
     // Regras de validação para Destaque na Home
     if (newIsFeaturedHome) {
-      // 1. Imagem obrigatória para destaque
-      if (!newImageUrl || !newImageUrl.trim()) {
-        return {
-          success: false,
-          error: "Adicione uma imagem à categoria antes de colocá-la em destaque na página inicial.",
-        };
-      }
-
-      // 2. Limite máximo de 6 categorias destacadas
+      // 1. Limite máximo de 6 categorias destacadas
       const otherFeatured = categories.filter((c) => c.id !== id && c.is_featured_home);
       if (otherFeatured.length >= 6) {
         return {
@@ -437,7 +537,7 @@ export function useCategories() {
         };
       }
 
-      // 3. Ordem deve estar rigorosamente entre 1 e 6
+      // 2. Ordem deve estar rigorosamente entre 1 e 6
       if (newHomeOrder < 1 || newHomeOrder > 6) {
         return {
           success: false,
@@ -445,12 +545,6 @@ export function useCategories() {
         };
       }
     } else {
-      newHomeOrder = 0;
-    }
-
-    // Se a imagem for removida e estiver como destaque, desativa o destaque da Home
-    if (!newImageUrl && newIsFeaturedHome) {
-      newIsFeaturedHome = false;
       newHomeOrder = 0;
     }
 
@@ -547,7 +641,7 @@ export function useCategories() {
             }
 
             // SÓ ATUALIZA ESTADO REACT SE TODAS AS ETAPAS PERSISTIRAM COM SUCESSO
-            setCategories((prev) =>
+            notifyStateChange((prev) =>
               prev.map((c) => {
                 if (c.id === id) {
                   return {
@@ -666,7 +760,7 @@ export function useCategories() {
             }
 
             // SOMENTE atualiza o estado React após TODAS as operações serem confirmadas no Supabase
-            setCategories((prev) =>
+            notifyStateChange((prev) =>
               prev.map((c) => {
                 if (c.id === id) {
                   return {
@@ -735,7 +829,7 @@ export function useCategories() {
       }
 
       // SOMENTE atualiza o estado React após confirmação positiva do Supabase
-      setCategories((prev) =>
+      notifyStateChange((prev) =>
         prev.map((c) =>
           c.id === id
             ? {
@@ -810,13 +904,87 @@ export function useCategories() {
       }
 
       // SOMENTE atualiza o estado React após confirmação real da exclusão
-      setCategories((prev) => prev.filter((c) => c.id !== id));
+      notifyStateChange((prev) => prev.filter((c) => c.id !== id));
       return { success: true };
     } catch (err: any) {
       console.error("[CategoryManager] delete category exception:", err);
       return {
         success: false,
         error: err.message || "Erro inesperado ao excluir categoria.",
+      };
+    }
+  };
+
+  // Reordenar todas as categorias em destaque na Home (garante posições 1 a N sem colisão de índice único)
+  const reorderFeaturedCategories = async (
+    orderedIds: string[]
+  ): Promise<{ success: boolean; error?: string }> => {
+    if (orderedIds.length > 6) {
+      return {
+        success: false,
+        error: "Você pode exibir no máximo 6 categorias na página inicial.",
+      };
+    }
+
+    try {
+      // 1. Desmarcar temporariamente is_featured_home para desocupar o índice único parcial
+      for (const id of orderedIds) {
+        const { error: clearErr } = await (
+          isUUID(id)
+            ? supabase.from("categories").update({ is_featured_home: false, home_order: 0 }).eq("id", id)
+            : supabase.from("categories").update({ is_featured_home: false, home_order: 0 }).eq("slug", id)
+        );
+        if (clearErr) {
+          console.error("[useCategories] reorder step 1 error:", clearErr);
+          await fetchCategories();
+          return {
+            success: false,
+            error: formatCategoryDbError(clearErr, "Erro ao liberar posições para reordenação."),
+          };
+        }
+      }
+
+      // 2. Aplicar a nova ordem 1..N consecutiva
+      for (let i = 0; i < orderedIds.length; i++) {
+        const id = orderedIds[i];
+        const newOrder = i + 1;
+        const { error: setErr } = await (
+          isUUID(id)
+            ? supabase.from("categories").update({ is_featured_home: true, home_order: newOrder }).eq("id", id)
+            : supabase.from("categories").update({ is_featured_home: true, home_order: newOrder }).eq("slug", id)
+        );
+        if (setErr) {
+          console.error("[useCategories] reorder step 2 error:", setErr);
+          await fetchCategories();
+          return {
+            success: false,
+            error: formatCategoryDbError(setErr, "Erro ao gravar nova ordem das categorias."),
+          };
+        }
+      }
+
+      // 3. Atualizar estado local
+      notifyStateChange((prev) =>
+        prev.map((c) => {
+          const idx = orderedIds.indexOf(c.id);
+          if (idx !== -1) {
+            return {
+              ...c,
+              is_featured_home: true,
+              home_order: idx + 1,
+            };
+          }
+          return c;
+        })
+      );
+
+      return { success: true };
+    } catch (err: any) {
+      console.error("[useCategories] reorder exception:", err);
+      await fetchCategories();
+      return {
+        success: false,
+        error: err.message || "Erro inesperado ao reordenar destaques.",
       };
     }
   };
@@ -830,6 +998,7 @@ export function useCategories() {
     refetch: fetchCategories,
     createCategory,
     updateCategory,
+    reorderFeaturedCategories,
     toggleActive,
     deleteCategory,
     uploadCategoryImage,

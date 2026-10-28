@@ -9,8 +9,8 @@ export const CATEGORIES: Category[] = [
     description: "Conjuntos completos e sofisticados para convidar ou agradecer seus padrinhos de forma inesquecível.",
     image: "https://images.unsplash.com/photo-1513201099705-a9746e1e201f?auto=format&fit=crop&q=80&w=600",
     image_url: "https://images.unsplash.com/photo-1513201099705-a9746e1e201f?auto=format&fit=crop&q=80&w=600",
-    is_featured_home: false,
-    home_order: 0,
+    is_featured_home: true,
+    home_order: 1,
     iconName: "Gift"
   },
   {
@@ -21,8 +21,8 @@ export const CATEGORIES: Category[] = [
     description: "Produtos avulsos de alta qualidade para você compor sua caixa de forma livre e criativa.",
     image: "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&q=80&w=600",
     image_url: "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&q=80&w=600",
-    is_featured_home: false,
-    home_order: 0,
+    is_featured_home: true,
+    home_order: 2,
     iconName: "Grid"
   },
   {
@@ -33,8 +33,8 @@ export const CATEGORIES: Category[] = [
     description: "Mimos delicados para encantar seus convidados e eternizar a memória do seu grande dia.",
     image: "https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?auto=format&fit=crop&q=80&w=600",
     image_url: "https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?auto=format&fit=crop&q=80&w=600",
-    is_featured_home: false,
-    home_order: 0,
+    is_featured_home: true,
+    home_order: 3,
     iconName: "Heart"
   },
   {
@@ -45,8 +45,8 @@ export const CATEGORIES: Category[] = [
     description: "Cristais e vidros personalizados com gravação permanente para brindar em alto estilo.",
     image: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&q=80&w=600",
     image_url: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&q=80&w=600",
-    is_featured_home: false,
-    home_order: 0,
+    is_featured_home: true,
+    home_order: 4,
     iconName: "GlassWater"
   },
   {
@@ -57,8 +57,8 @@ export const CATEGORIES: Category[] = [
     description: "Cabides gravados, robes de cetim, caixas de alianças e mimos exclusivos para o seu dia de noiva.",
     image: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&q=80&w=600",
     image_url: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&q=80&w=600",
-    is_featured_home: false,
-    home_order: 0,
+    is_featured_home: true,
+    home_order: 5,
     iconName: "Sparkles"
   },
   {
@@ -69,8 +69,8 @@ export const CATEGORIES: Category[] = [
     description: "Terços, acessórios e detalhes especiais para noivos e padrinhos.",
     image: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&q=80&w=600",
     image_url: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&q=80&w=600",
-    is_featured_home: false,
-    home_order: 0,
+    is_featured_home: true,
+    home_order: 6,
     iconName: "Sparkles"
   },
   {
@@ -338,28 +338,24 @@ export const BLOG_POSTS: BlogPost[] = [
 
 export const FAQS = [
   {
+    question: "Como funciona a compra pelo site?",
+    answer: "É simples e acolhedor! Você pode navegar pelo site, selecionar os produtos de seu interesse e adicioná-los ao carrinho. Depois, clique em “Solicitar Orçamento” para iniciar uma conversa diretamente conosco e alinhar os detalhes do pedido."
+  },
+  {
     question: "Vocês fazem personalização completa?",
-    answer: "Sim! Todos os nossos produtos podem ser personalizados com nomes, brasão do casal, monogramas, datas e paletas de cores específicas. Após a confirmação do pedido, nossa equipe (Victória ou Daniele) entrará em contato para definir todos os layouts digitais de aprovação."
+    answer: "Sim! Alguns dos nossos produtos podem ser personalizados com nomes, brasão do casal, monogramas, datas e paletas de cores específicas. Após a confirmação do pedido, nossa equipe entrará em contato para definir todos os layouts digitais de aprovação."
   },
   {
-    question: "Qual é o prazo de produção?",
-    answer: "O prazo padrão de produção varia de 15 a 30 dias úteis, a depender da complexidade do produto e quantidade de itens. Recomendamos efetuar o pedido com pelo menos 2 a 3 meses de antecedência ao casamento para garantir tranquilidade máxima."
+    question: "Posso comprar itens como topos de bolo, porta-alianças e terços individualmente?",
+    answer: "Com certeza! Itens como topos de bolo, porta-alianças e terços podem ser adquiridos em unidades individuais para compor seu grande dia com o mesmo toque premium."
   },
   {
-    question: "Vocês enviam para todo o Brasil?",
-    answer: "Sim! Entregamos com total segurança para todo o território nacional. Nossos produtos são embalados cuidadosamente com plástico-bolha, divisórias acolchoadas e caixas resistentes para garantir que cheguem impecáveis em suas mãos."
+    question: "Existe pedido mínimo?",
+    answer: "Para itens pequenos, possuímos um pedido mínimo especificado na página de cada produto, geralmente entre 10 e 30 unidades. No entanto, oferecemos itens pontuais, como topos de bolo, velas grandes e terços, sem pedido mínimo."
   },
   {
-    question: "Existe um pedido mínimo para compras?",
-    answer: "Para itens avulsos de montagem (taças, velas em quantidade, lágrimas de alegria), possuímos um pedido mínimo especificado na página de cada produto (geralmente entre 10 a 20 unidades). No entanto, oferecemos itens pontuais (como topos de bolo ou cabides avulsos) sem pedido mínimo!"
-  },
-  {
-    question: "Como funciona a solicitação de orçamento personalizado?",
-    answer: "É simples e acolhedor! Você pode navegar pelo site, montar seu kit de padrinhos ideal ou selecionar os produtos de interesse. Ao finalizar, clique em 'Solicitar Orçamento' ou 'Falar no WhatsApp'. Você será direcionado para uma conversa humanizada diretamente conosco!"
-  },
-  {
-    question: "Posso comprar apenas um produto avulso?",
-    answer: "Com certeza! Itens como Topo de Bolo, Cabide da Noiva ou Caixa de Alianças podem ser adquiridos em unidades individuais para compor seu grande dia com o mesmo toque premium."
+    question: "Como funciona o envio dos produtos?",
+    answer: "Sim! Entregamos com total segurança para todo o território nacional. Nossos produtos são embalados cuidadosamente com plástico-bolha, flocos de isopor e embalagens resistentes para ajudar a garantir que cheguem em boas condições."
   }
 ];
 

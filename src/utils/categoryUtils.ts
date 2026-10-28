@@ -62,18 +62,32 @@ function levenshteinDistance(a: string, b: string): number {
 
 /**
  * Verifica se já existe uma categoria idêntica (mesmo slug ou mesmo nome normalizado).
+ * Ignora maiúsculas/minúsculas e espaços extras nas pontas.
+ * Se currentCategoryId for fornecido (modo edição), ignora a própria categoria para permitir salvar sem acusar duplicidade contra si mesma.
  */
 export function isExactDuplicate(
   name: string,
-  categories: Array<{ name: string; slug: string }>
+  categories: Array<{ id?: string; name: string; slug?: string }>,
+  currentCategoryId?: string
 ): boolean {
-  const targetSlug = generateSlug(name);
-  const targetNormalized = name.trim().toLowerCase();
+  if (!name) return false;
+  const trimmed = name.trim();
+  if (!trimmed) return false;
+
+  const targetSlug = generateSlug(trimmed);
+  const targetNormalized = trimmed.toLowerCase();
 
   return categories.some((cat) => {
+    // Na edição, não acusa duplicidade contra si mesma
+    if (currentCategoryId && cat.id && cat.id === currentCategoryId) {
+      return false;
+    }
+    const catSlug = generateSlug(cat.slug || cat.name);
+    const catNormalized = (cat.name || "").trim().toLowerCase();
+
     return (
-      cat.slug.toLowerCase() === targetSlug ||
-      cat.name.trim().toLowerCase() === targetNormalized
+      (Boolean(targetSlug) && catSlug === targetSlug) ||
+      (Boolean(targetNormalized) && catNormalized === targetNormalized)
     );
   });
 }
@@ -152,10 +166,7 @@ export function formatCategoryDbError(
     if (msg.includes("home_order") || msg.includes("uq_categories_featured_home_order")) {
       return "Já existe outra categoria em destaque ocupando esta posição na Home. Escolha outra ordem de 1 a 6.";
     }
-    if (msg.includes("slug") || msg.includes("name")) {
-      return "Já existe uma categoria cadastrada com este mesmo nome ou slug.";
-    }
-    return "Violação de registro único: já existe um registro com esses dados no banco.";
+    return "Já existe uma categoria com esse nome.";
   }
   if (code === "23514" || msg.includes("chk_categories_home_order_range")) {
     return "A ordem de exibição na Home deve ser um número inteiro entre 1 e 6 para categorias em destaque.";

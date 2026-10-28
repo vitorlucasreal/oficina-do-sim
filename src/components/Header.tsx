@@ -2,7 +2,6 @@ import { useState, useRef, useEffect } from "react";
 import {
   Search,
   Heart,
-  Menu,
   X,
   User as UserIcon,
   LogOut,
@@ -341,188 +340,64 @@ export default function Header({
         </div>
 
         {/* =========================================================
-            MOBILE LAYOUT (Strict 3-zone structure)
-            Left: Hamburger | Center: Logo | Right: Search
+            MOBILE LAYOUT (Clean Header + Prominent Brand + Horizontal Search)
+            Removed hamburger and search icons from top header
         ========================================================== */}
-        <div className="lg:hidden flex flex-col items-center w-full px-2 sm:px-3 pt-2 pb-2 relative z-20">
-          {showMobileSearch ? (
-            /* Active Mobile Search Bar - smoothly replaces header content without overflow */
-            <div className="flex items-center w-full gap-2 min-h-[44px]">
-              <div className="flex-1 flex items-center bg-white border border-pink-default/30 rounded-full px-3 py-2 shadow-xs">
-                <Search size={16} className="text-charcoal/40 shrink-0 mr-2" />
-                <input
-                  ref={mobileSearchInputRef}
-                  type="text"
-                  placeholder="Pesquisar lembrancinhas, kits..."
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    if (currentView !== "shop") {
-                      setView("shop");
-                    }
-                  }}
-                  className="w-full text-xs text-charcoal bg-transparent border-none outline-none placeholder-charcoal/50"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery("")}
-                    className="text-charcoal/40 hover:text-charcoal p-1 cursor-pointer"
-                    aria-label="Limpar texto"
-                  >
-                    <X size={14} />
-                  </button>
-                )}
-              </div>
-              <button
-                onClick={() => {
-                  setShowMobileSearch(false);
+        <div className="lg:hidden flex flex-col items-center w-full px-3 pt-3 pb-2 relative z-20">
+          {/* Logo centralizado com presença e elegância */}
+          <div className="flex flex-col items-center justify-center w-full">
+            <button
+              onClick={() => handleNavClick("home")}
+              className="flex flex-col items-center justify-center focus:outline-none cursor-pointer max-w-full"
+              aria-label="Ir para a página inicial da Oficina do Sim"
+            >
+              <img
+                src="/images/logo_oficina_sim_1786290754245.jpeg"
+                alt="Oficina do Sim"
+                className="h-16 sm:h-20 w-auto max-w-[260px] min-[360px]:max-w-[290px] min-[400px]:max-w-[320px] object-contain rounded-md transition-all drop-shadow-2xs"
+              />
+            </button>
+            <span className="text-[11px] sm:text-xs text-gold-dark font-medium leading-tight mt-1 text-center">
+              Tudo o que você precisa para seu grande dia
+            </span>
+          </div>
+
+          {/* Campo de busca horizontal acessível e destacado logo abaixo do cabeçalho */}
+          <div className="w-full max-w-lg mx-auto pt-2.5 pb-1">
+            <div className="relative flex items-center bg-white border border-pink-default/35 focus-within:border-gold-default/80 focus-within:ring-2 focus-within:ring-gold-default/20 rounded-full px-3.5 py-2 shadow-2xs transition-all">
+              <Search size={16} className="text-charcoal/45 shrink-0 mr-2.5" />
+              <input
+                ref={mobileSearchInputRef}
+                id="mobile-header-search-input"
+                type="text"
+                placeholder="Buscar lembrancinhas, kits, produtos..."
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  if (currentView !== "shop") {
+                    setView("shop");
+                  }
                 }}
-                className="px-3 py-2 text-xs font-semibold text-charcoal/70 hover:text-charcoal cursor-pointer min-h-[44px] flex items-center"
-                aria-label="Fechar busca"
-              >
-                Cancelar
-              </button>
-            </div>
-          ) : (
-            /* Standard 3-Zone Header */
-            <div className="flex items-center justify-between w-full min-h-[56px] sm:min-h-[64px]">
-              {/* Zone 1: Menu / Hambúrguer à esquerda */}
-              <div className="w-10 sm:w-11 flex items-center justify-start shrink-0">
+                onFocus={() => {
+                  if (currentView !== "shop" && searchQuery.trim().length > 0) {
+                    setView("shop");
+                  }
+                }}
+                className="w-full text-xs text-charcoal bg-transparent border-none outline-none placeholder-charcoal/50"
+              />
+              {searchQuery && (
                 <button
-                  onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                  aria-label={isMobileMenuOpen ? "Fechar menu" : "Abrir menu"}
-                  className="w-10 h-10 sm:w-11 sm:h-11 text-charcoal/80 hover:bg-pink-light/40 rounded-full focus:outline-none flex items-center justify-center cursor-pointer transition-colors"
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="text-charcoal/40 hover:text-charcoal p-1 cursor-pointer transition-colors"
+                  aria-label="Limpar pesquisa"
                 >
-                  {isMobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
+                  <X size={15} />
                 </button>
-              </div>
-
-              {/* Zone 2: Logo centralizado com presença visual ampliada */}
-              <div className="flex-1 flex justify-center items-center px-1 sm:px-2 min-w-0">
-                <button
-                  onClick={() => handleNavClick("home")}
-                  className="flex flex-col items-center justify-center focus:outline-none cursor-pointer max-w-full"
-                  aria-label="Ir para a página inicial"
-                >
-                  <img
-                    src="/images/logo_oficina_sim_1786290754245.jpeg"
-                    alt="Oficina do Sim"
-                    className="h-14 sm:h-16 max-h-16 w-auto max-w-[210px] min-[360px]:max-w-[245px] min-[390px]:max-w-[275px] min-[430px]:max-w-[310px] object-contain rounded-md transition-all"
-                  />
-                </button>
-              </div>
-
-              {/* Zone 3: Busca à direita */}
-              <div className="w-10 sm:w-11 flex items-center justify-end shrink-0">
-                <button
-                  onClick={() => setShowMobileSearch(true)}
-                  className="w-10 h-10 sm:w-11 sm:h-11 text-charcoal/80 hover:text-gold-default hover:bg-pink-light/40 rounded-full focus:outline-none flex items-center justify-center cursor-pointer transition-colors"
-                  aria-label="Abrir pesquisa"
-                  title="Pesquisar"
-                >
-                  <Search size={21} />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Subtitle slogan */}
-          {!showMobileSearch && (
-            <div className="text-center w-full px-2 mt-1">
-              <span className="text-[11px] text-gold-dark font-medium leading-tight block truncate">
-                Tudo o que você precisa para seu grande dia
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* =========================================================
-            MOBILE DROPDOWN MENU
-        ========================================================== */}
-        {isMobileMenuOpen && (
-          <div
-            id="mobile-nav-panel"
-            className="lg:hidden relative z-[1000] bg-white border-t border-pink-default/20 py-4 px-6 space-y-3 animate-in fade-in slide-in-from-top-4 duration-200"
-          >
-            <div className="flex flex-col gap-2.5">
-              {menuItems.map((item) => (
-                <button
-                  key={item.view}
-                  onClick={() => handleNavClick(item.view)}
-                  className={`text-left py-2 text-sm uppercase tracking-wider font-semibold transition-all cursor-pointer ${
-                    currentView === item.view
-                      ? "text-gold-default font-bold"
-                      : "text-charcoal/85 hover:text-gold-dark"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-
-              {/* Account quick link in mobile hamburger menu as well */}
-              <div className="pt-3 border-t border-pink-default/15 flex flex-col gap-2">
-                {user ? (
-                  <>
-                    <div className="py-1">
-                      <span className="text-[10px] uppercase tracking-wider text-charcoal/50 font-bold block">
-                        Conectado como
-                      </span>
-                      <span className="text-xs font-semibold text-charcoal truncate block">
-                        {profile?.full_name || user.email}
-                      </span>
-                    </div>
-
-                    {profile && (profile.role === "admin" || profile.role === "owner") && (
-                      <button
-                        onClick={() => {
-                          setIsMobileMenuOpen(false);
-                          setView("admin");
-                        }}
-                        className="text-left py-2 text-xs font-bold uppercase tracking-wider text-gold-dark hover:text-gold-default transition-colors flex items-center gap-2 cursor-pointer"
-                      >
-                        <Package size={15} />
-                        Painel Administrativo
-                      </button>
-                    )}
-
-                    <button
-                      onClick={() => {
-                        setIsMobileMenuOpen(false);
-                        setView("minha-conta");
-                      }}
-                      className="text-left py-2 text-xs font-bold uppercase tracking-wider text-charcoal/80 hover:text-gold-default transition-colors flex items-center gap-2 cursor-pointer"
-                    >
-                      <UserIcon size={15} />
-                      Meus Dados & Pedidos
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        setIsMobileMenuOpen(false);
-                        onLogout();
-                      }}
-                      className="text-left py-2 text-xs font-bold uppercase tracking-wider text-red-600 hover:text-red-700 transition-colors flex items-center gap-2 cursor-pointer"
-                    >
-                      <LogOut size={15} />
-                      Sair
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    onClick={() => {
-                      setIsMobileMenuOpen(false);
-                      onOpenAuth();
-                    }}
-                    className="text-left py-2 text-xs font-bold uppercase tracking-wider text-gold-dark hover:text-gold-default transition-colors flex items-center gap-2 cursor-pointer"
-                  >
-                    <UserIcon size={15} />
-                    Entrar ou Cadastrar
-                  </button>
-                )}
-              </div>
+              )}
             </div>
           </div>
-        )}
+        </div>
       </header>
     </>
   );

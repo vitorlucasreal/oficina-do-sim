@@ -140,7 +140,7 @@ export default function ProductForm({
       );
       setNewCatFeedback({
         type: "error",
-        message: "Essa categoria já existe. Selecione a categoria existente.",
+        message: "Já existe uma categoria com esse nome.",
         similarCategory: existing,
       });
       return;
@@ -169,7 +169,7 @@ export default function ProductForm({
     if (isExactDuplicate(trimmed, categories)) {
       setNewCatFeedback({
         type: "error",
-        message: "Essa categoria já existe. Selecione a categoria existente.",
+        message: "Já existe uma categoria com esse nome.",
       });
       return;
     }

@@ -324,6 +324,7 @@ export default function Cart({
                                 {item.customizations.date && <p><strong>Data:</strong> {item.customizations.date}</p>}
                                 {item.customizations.color && <p><strong>Fita:</strong> {item.customizations.color}</p>}
                                 {item.customizations.message && <p className="break-words"><strong>Tag:</strong> &ldquo;{item.customizations.message}&rdquo;</p>}
+                                {item.customizations.observations && <p className="break-words"><strong>Obs:</strong> {item.customizations.observations}</p>}
                               </div>
                             )}
 

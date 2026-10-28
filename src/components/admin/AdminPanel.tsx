@@ -55,14 +55,6 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
           >
             <Package size={16} className="sm:w-[18px] sm:h-[18px]" /> <span>Produtos</span>
           </button>
-          <button
-            onClick={() => { setActiveTab("create"); setEditingProduct(null); }}
-            className={`flex-shrink-0 md:w-full flex items-center justify-center md:justify-start gap-2 sm:gap-3 px-3 py-2 sm:px-4 sm:py-3 rounded-xl transition-colors whitespace-nowrap text-xs sm:text-sm cursor-pointer ${
-              activeTab === "create" ? "bg-pink-light text-charcoal font-bold" : "text-charcoal/70 hover:bg-offwhite"
-            }`}
-          >
-            <Plus size={16} className="sm:w-[18px] sm:h-[18px]" /> <span>Novo Produto</span>
-          </button>
           
           <button
             onClick={() => { setActiveTab("categories"); setEditingProduct(null); }}
@@ -89,7 +81,15 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
       {/* Main Content */}
       <main className="flex-1 p-4 sm:p-6 md:p-10 overflow-y-auto">
         <div className="max-w-[1200px] mx-auto">
-          {activeTab === "list" && <ProductList onEdit={handleEdit} />}
+          {activeTab === "list" && (
+            <ProductList
+              onEdit={handleEdit}
+              onCreate={() => {
+                setActiveTab("create");
+                setEditingProduct(null);
+              }}
+            />
+          )}
           {activeTab === "create" && <ProductForm mode="create" onCancel={() => setActiveTab("list")} />}
           {activeTab === "edit" && editingProduct && (
             <ProductForm mode="edit" product={editingProduct} onCancel={() => setActiveTab("list")} />

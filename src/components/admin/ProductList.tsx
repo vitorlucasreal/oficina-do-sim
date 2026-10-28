@@ -1,6 +1,6 @@
 import { useAdminProducts } from "../../hooks/useAdminProducts";
 import { AdminProduct } from "./types";
-import { Edit, Eye, EyeOff, Search, Trash2, AlertTriangle } from "lucide-react";
+import { Edit, Eye, EyeOff, Search, Trash2, AlertTriangle, Plus } from "lucide-react";
 import { useState, useMemo } from "react";
 import { supabase } from "../../lib/supabase";
 import { useCategories } from "../../hooks/useCategories";
@@ -8,7 +8,13 @@ import { isUUID } from "../../utils/categoryUtils";
 import ProductModal from "../ProductModal";
 import { Product } from "../../types";
 
-export default function ProductList({ onEdit }: { onEdit: (p: AdminProduct) => void }) {
+export default function ProductList({
+  onEdit,
+  onCreate,
+}: {
+  onEdit: (p: AdminProduct) => void;
+  onCreate?: () => void;
+}) {
   const { products, loading, error, refetch } = useAdminProducts();
   const { categories } = useCategories();
   const [search, setSearch] = useState("");
@@ -104,16 +110,30 @@ export default function ProductList({ onEdit }: { onEdit: (p: AdminProduct) => v
   return (
     <div className="space-y-6 w-full max-w-[1200px]">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <h3 className="font-serif text-2xl font-bold text-charcoal">Gerenciar Produtos</h3>
-        <div className="relative">
-          <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-charcoal/40" />
-          <input
-            type="text"
-            placeholder="Buscar produto..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full sm:w-64 pl-10 pr-4 py-2.5 bg-white border border-pink-default/30 rounded-xl focus:outline-none focus:border-gold-default/50 text-sm shadow-sm transition-colors"
-          />
+        <div>
+          <h3 className="font-serif text-2xl font-bold text-charcoal">Gerenciar Produtos</h3>
+          <p className="text-xs text-charcoal/60 mt-0.5">Cadastre, edite e organize os produtos da sua loja.</p>
+        </div>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="relative">
+            <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-charcoal/40" />
+            <input
+              type="text"
+              placeholder="Buscar produto..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full sm:w-64 pl-10 pr-4 py-2.5 bg-white border border-pink-default/30 rounded-xl focus:outline-none focus:border-gold-default/50 text-sm shadow-sm transition-colors"
+            />
+          </div>
+          {onCreate && (
+            <button
+              onClick={onCreate}
+              className="flex items-center justify-center gap-2 px-4 py-2.5 bg-gold-default hover:bg-gold-dark text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-colors shadow-sm focus:outline-none cursor-pointer shrink-0"
+            >
+              <Plus size={16} />
+              <span>Novo Produto</span>
+            </button>
+          )}
         </div>
       </div>
 

@@ -17,7 +17,8 @@ import {
   MessageCircle,
   FileText,
   Clock,
-  ArrowRight
+  ArrowRight,
+  Award
 } from "lucide-react";
 import { TESTIMONIALS, FAQS, GALLERY_IMAGES } from "../data";
 
@@ -26,26 +27,26 @@ export function HowItWorks() {
   const steps = [
     {
       num: "01",
-      title: "Escolha os Produtos",
-      desc: "Navegue pelas nossas categorias ou monte seu kit de padrinhos de forma totalmente interativa.",
+      title: "Escolha seus produtos",
+      desc: "Explore nossas categorias e encontre os detalhes perfeitos para o seu grande dia. Temos opções de papelaria personalizada, velas, terços, topos de bolo, lembrancinhas e muito mais.",
       icon: <Sparkles className="text-gold-default w-6 h-6" />
     },
     {
       num: "02",
-      title: "Nós Personalizamos",
-      desc: "Victória e Daniele desenham seu brasão, monograma ou caligrafia digital até ficar do jeito que você sonhou.",
+      title: "Personalizamos para você",
+      desc: "Cada celebração tem sua identidade. Por isso, desenvolvemos as personalizações de acordo com as escolhas e referências de cada cliente, buscando harmonizar os detalhes com o estilo do seu evento.",
       icon: <Heart className="text-pink-dark w-6 h-6" />
     },
     {
       num: "03",
-      title: "Produção Artesanal",
-      desc: "Cuidamos da gravação a laser, derretimento de cera e laços manuais com rigoroso controle de qualidade.",
+      title: "Produzimos com cuidado",
+      desc: "Nossos produtos são preparados com atenção aos acabamentos e à qualidade de cada detalhe. Da papelaria às lembrancinhas, cada peça recebe o cuidado necessário para fazer parte de um momento especial.",
       icon: <Hammer className="text-sage-default w-6 h-6" />
     },
     {
       num: "04",
-      title: "Envio Seguro",
-      desc: "Embalamos seus mimos em caixas reforçadas e enviamos com rastreamento para todo o Brasil.",
+      title: "Preparamos seu pedido para envio",
+      desc: "Após a finalização, seu pedido é cuidadosamente embalado para oferecer mais segurança durante o transporte. Enviamos para todo o Brasil, com as informações de rastreamento disponíveis conforme a modalidade de envio.",
       icon: <Truck className="text-gold-default w-6 h-6" />
     }
   ];
@@ -53,19 +54,24 @@ export function HowItWorks() {
   return (
     <section className="py-12 sm:py-24 bg-white relative">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-16">
-          <span className="text-xs uppercase tracking-widest text-gold-dark font-bold bg-gold-light/60 px-3.5 py-1 rounded-full">
-            
+        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-16">
+          <span className="text-xs uppercase tracking-widest text-gold-dark font-bold bg-gold-light/60 px-3.5 py-1 rounded-full border border-gold-default/20">
+            Etapas
           </span>
           <h2 className="font-serif text-2xl sm:text-4xl text-charcoal font-semibold mt-3 tracking-wide">
             Como Funciona Nossa Produção
           </h2>
-          <p className="text-charcoal/75 text-sm sm:text-base mt-3">
-            Criamos uma jornada leve, segura e apaixonante do clique inicial até o unboxing perfumado.
-          </p>
+          <div className="space-y-2 mt-4 text-charcoal/80 text-sm sm:text-base leading-relaxed">
+            <p>
+              Cada detalhe importa quando o objetivo é tornar um momento especial ainda mais inesquecível.
+            </p>
+            <p>
+              Na Oficina do Sim, cuidamos de cada etapa com atenção, carinho e dedicação, para que você tenha uma experiência tranquila e produtos pensados especialmente para a sua ocasião.
+            </p>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 items-stretch">
           {steps.map((step, idx) => (
             <motion.div
               key={step.num}
@@ -73,20 +79,24 @@ export function HowItWorks() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: idx * 0.15, duration: 0.5 }}
-              className="relative p-6 rounded-2xl bg-offwhite border border-pink-default/20 text-left group hover:border-gold-default/40 transition-all shadow-sm"
+              className="relative p-6 rounded-2xl bg-offwhite border border-pink-default/20 text-left group hover:border-gold-default/40 transition-all shadow-sm flex flex-col justify-between h-full"
             >
-              <div className="absolute top-4 right-6 font-serif text-4xl text-gold-default/15 group-hover:text-gold-default/30 font-bold transition-colors">
-                {step.num}
+              <div>
+                <div className="flex items-center justify-between mb-6">
+                  <div className="w-12 h-12 rounded-xl bg-white border border-pink-default/10 flex items-center justify-center shadow-sm">
+                    {step.icon}
+                  </div>
+                  <div className="font-serif text-3xl sm:text-4xl text-gold-default/20 group-hover:text-gold-default/35 font-bold transition-colors">
+                    {step.num}
+                  </div>
+                </div>
+                <h3 className="font-serif text-lg font-bold text-charcoal mb-2 leading-snug">
+                  {step.title}
+                </h3>
+                <p className="text-xs sm:text-sm text-charcoal/75 leading-relaxed">
+                  {step.desc}
+                </p>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-white border border-pink-default/10 flex items-center justify-center mb-6 shadow-sm">
-                {step.icon}
-              </div>
-              <h3 className="font-serif text-lg font-bold text-charcoal mb-2">
-                {step.title}
-              </h3>
-              <p className="text-sm sm:text-base text-charcoal/65 leading-relaxed">
-                {step.desc}
-              </p>
             </motion.div>
           ))}
         </div>
@@ -98,30 +108,59 @@ export function HowItWorks() {
 // 2. WHY CHOOSE US (DIFFERENCIAIS)
 export function WhyUs() {
   const advantages = [
-    { title: "Personalização Completa", desc: "Adaptamos cores, iniciais, fontes e fitas de acordo com a identidade visual do seu casamento.", icon: <Sparkles size={20} /> },
-    { title: "Atendimento Humanizado", desc: "Você fala diretamente com as donas (Victória ou Daniele). Sem robôs frios.", icon: <Heart size={20} /> },
-    { title: "Produção Artesanal", desc: "Velas vertidas à mão, laços de linho costurados à mão e gravação a laser precisa.", icon: <Hammer size={20} /> },
-    { title: "Materiais de Qualidade", desc: "Cristais finos, papéis texturizados de linho e essências importadas hipoalergênicas.", icon: <CheckCircle size={20} /> },
-    { title: "Entrega Segura", desc: "Garantia anti-quebras com embalagens extremamente protegidas para todo o país.", icon: <Truck size={20} /> },
-    { title: "Produtos Exclusivos", desc: "Designs autorais criados sob medida para casamentos sofisticados e modernos.", icon: <CheckCircle size={20} /> }
+    {
+      title: "Personalização que combina com você",
+      desc: "Cores, nomes, frases e detalhes personalizados para criar produtos que estejam em harmonia com a proposta do seu evento.",
+      icon: <Sparkles size={20} />
+    },
+    {
+      title: "Atendimento próximo e atencioso",
+      desc: "Victória acompanha cada pedido com atenção, ajudando você a esclarecer dúvidas e definir os detalhes da sua personalização.",
+      icon: <Heart size={20} />
+    },
+    {
+      title: "Cuidado em cada detalhe",
+      desc: "Preparamos nossos produtos com dedicação, valorizando os acabamentos e a apresentação de cada peça, desde a papelaria até as lembrancinhas.",
+      icon: <CheckCircle size={20} />
+    },
+    {
+      title: "Variedade para momentos especiais",
+      desc: "Reunimos diferentes opções de papelaria personalizada, velas, terços, topos de bolo, lembrancinhas e acessórios para tornar sua celebração ainda mais especial.",
+      icon: <Star size={20} />
+    },
+    {
+      title: "Compromisso com seu pedido",
+      desc: "Cada encomenda recebe atenção durante as etapas de preparação e embalagem, buscando garantir que seus produtos cheguem em boas condições até você.",
+      icon: <Truck size={20} />
+    },
+    {
+      title: "Criatividade e identidade",
+      desc: "Buscamos transformar suas referências e ideias em detalhes personalizados, respeitando o estilo de cada cliente e a identidade de cada celebração.",
+      icon: <Award size={20} />
+    }
   ];
 
   return (
-    <section className="py-24 bg-pink-light/50 relative overflow-hidden">
+    <section className="py-20 sm:py-24 bg-pink-light/40 relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-2xl mx-auto mb-16">
-          <span className="text-xs uppercase tracking-widest text-sage-dark font-bold bg-sage-light px-3.5 py-1 rounded-full">
+        <div className="text-center max-w-3xl mx-auto mb-14 sm:mb-16">
+          <span className="text-xs uppercase tracking-widest text-gold-dark font-bold bg-gold-light/60 px-4 py-1 rounded-full border border-gold-default/20">
             Nossos Valores
           </span>
-          <h2 className="font-serif text-3xl sm:text-4xl text-charcoal font-semibold mt-3 tracking-wide">
+          <h2 className="font-serif text-3xl sm:text-4xl text-charcoal font-semibold mt-3.5 tracking-wide">
             Por que escolher a Oficina do Sim?
           </h2>
-          <p className="text-charcoal/75 text-sm sm:text-base mt-3">
-            O diferencial que une o carinho da manufatura com a perfeição estética que seu dia merece.
-          </p>
+          <div className="space-y-2 mt-4 text-charcoal/80 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto">
+            <p>
+              Transformamos ideias em detalhes especiais para fazer parte dos seus melhores momentos.
+            </p>
+            <p className="text-charcoal/70">
+              Mais do que produtos personalizados, oferecemos atenção a cada escolha, cuidado em cada acabamento e dedicação para que cada detalhe combine com a sua celebração.
+            </p>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 items-stretch">
           {advantages.map((adv, idx) => (
             <motion.div
               key={adv.title}
@@ -129,21 +168,28 @@ export function WhyUs() {
               whileInView={{ opacity: 1, scale: 1 }}
               viewport={{ once: true }}
               transition={{ delay: idx * 0.1, duration: 0.4 }}
-              className="bg-white p-7 rounded-2xl border border-pink-default/25 text-left flex gap-4 shadow-xs"
+              className="bg-white p-6 sm:p-7 rounded-2xl border border-pink-default/25 text-left flex gap-4 shadow-xs hover:border-gold-default/35 transition-all duration-300 h-full"
             >
-              <div className="w-10 h-10 rounded-full bg-pink-default/40 flex items-center justify-center text-gold-dark shrink-0">
+              <div className="w-11 h-11 rounded-xl bg-pink-light/60 flex items-center justify-center text-gold-dark shrink-0 border border-pink-default/15 shadow-2xs">
                 {adv.icon}
               </div>
-              <div>
-                <h3 className="font-serif text-md font-semibold text-charcoal mb-1.5">
+              <div className="space-y-1.5">
+                <h3 className="font-serif text-base sm:text-md font-bold text-charcoal leading-snug">
                   {adv.title}
                 </h3>
-                <p className="text-sm sm:text-base text-charcoal/80 leading-relaxed ">
+                <p className="text-xs sm:text-sm text-charcoal/75 leading-relaxed">
                   {adv.desc}
                 </p>
               </div>
             </motion.div>
           ))}
+        </div>
+
+        {/* Frase Final de Encerramento */}
+        <div className="text-center mt-12 sm:mt-16 pt-8 border-t border-pink-default/20">
+          <p className="font-serif text-base sm:text-lg md:text-xl text-charcoal font-semibold italic">
+            Oficina do Sim — tudo o que você precisa para o seu grande dia.
+          </p>
         </div>
       </div>
     </section>
@@ -197,118 +243,142 @@ export function FoundersSection() {
           </p>
         </motion.div>
 
-        {/* Images Section Below: Daniele on Left, Logo in Center, Victória on Right */}
+        {/* Assinatura textual discreta e elegante mantida na página pública em duas linhas */}
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 15 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ delay: 0.2, duration: 0.6 }}
-          className="mt-16 pt-8 border-t border-pink-default/20"
+          className="mt-12 pt-8 text-center"
         >
-          <div className="text-center mb-8">
-            <span className="text-xs uppercase tracking-widest text-charcoal/75 font-semibold">
-              Victória & Daniele &bull; Oficina do Sim
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-center max-w-4xl mx-auto">
-            
-            {/* Daniele (Left) */}
-            <div className="flex flex-col items-center text-center space-y-3 group">
-              <div className="w-48 h-60 sm:w-52 sm:h-64 rounded-3xl overflow-hidden border-2 border-gold-default/30 shadow-md relative bg-pink-light">
-                <img
-                  src="/images/dani_founder_1786290769600.jpeg"
-                  alt="Daniele - Proprietária da Oficina do Sim"
-                  className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
-                />
-              </div>
-              <div>
-                <h3 className="font-serif text-xl font-bold text-charcoal">
-                  Daniele
-                </h3>
-                <p className="text-xs text-sage-dark font-medium">
-                  Proprietária & Atendimento
-                </p>
-              </div>
+          <div className="inline-flex items-center justify-center gap-3 sm:gap-4 max-w-md mx-auto">
+            <span className="w-6 sm:w-12 h-px bg-gold-default/40 shrink-0" />
+            <div className="flex flex-col items-center justify-center gap-1">
+              <span className="font-serif text-xs sm:text-sm md:text-base text-charcoal/85 uppercase tracking-[0.18em] font-semibold whitespace-nowrap">
+                VICTÓRIA &amp; DANIELE
+              </span>
+              <span className="font-serif text-[11px] sm:text-xs md:text-sm text-gold-dark uppercase tracking-[0.22em] font-medium whitespace-nowrap">
+                OFICINA DO SIM
+              </span>
             </div>
-
-            {/* Logo (Center) */}
-            <div className="flex flex-col items-center text-center space-y-3 py-4 md:py-0">
-              <button
-                type="button"
-                onClick={() => setShowLogo(true)}
-                aria-label="Ampliar logo da Oficina do Sim"
-                className="w-48 h-48 sm:w-52 sm:h-52 rounded-full border-2 border-gold-default/40 p-3 bg-white shadow-lg flex items-center justify-center hover:border-gold-default transition-all cursor-pointer"
-              >
-                <img
-                  src="/images/logo_oficina_sim_1786290754245.jpeg"
-                  alt="Oficina do Sim Logo"
-                  className="w-full h-full object-contain rounded-full"
-                />
-              </button>
-            </div>
-
-            {/* Victória (Right) */}
-            <div className="flex flex-col items-center text-center space-y-3 group">
-              <div className="w-48 h-60 sm:w-52 sm:h-64 rounded-3xl overflow-hidden border-2 border-gold-default/30 shadow-md relative bg-pink-light">
-                <img
-                  src="/images/victoria_founder_1786290784372.jpeg"
-                  alt="Victória - Proprietária da Oficina do Sim"
-                  className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
-                />
-              </div>
-              <div>
-                <h3 className="font-serif text-xl font-bold text-charcoal">
-                  Victória
-                </h3>
-                <p className="text-xs text-sage-dark font-medium">
-                  Proprietária & Atendimento
-                </p>
-              </div>
-            </div>
-
+            <span className="w-6 sm:w-12 h-px bg-gold-default/40 shrink-0" />
           </div>
         </motion.div>
 
-        {/* Logo modal */}
-        <AnimatePresence>
-          {showLogo && (
+        {/* Bloco visual com fotografias preservado no código conforme diretrizes, oculto na exibição pública */}
+        {false && (
+          <>
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[9999] bg-black/70 flex items-center justify-center p-6 cursor-pointer"
-              onClick={() => setShowLogo(false)}
-              role="dialog"
-              aria-modal="true"
-              aria-label="Logo ampliado"
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: 0.2, duration: 0.6 }}
+              className="mt-16 pt-8 border-t border-pink-default/20"
             >
-              <motion.div
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                transition={{ duration: 0.2 }}
-                className="relative max-w-3xl max-h-[90vh]"
-                onClick={(event) => event.stopPropagation()}
-              >
-                <button
-                  type="button"
-                  onClick={() => setShowLogo(false)}
-                  aria-label="Fechar logo ampliado"
-                  className="absolute -top-4 -right-4 z-10 w-10 h-10 rounded-full bg-white text-charcoal text-2xl leading-none shadow-lg flex items-center justify-center hover:bg-gold-light transition-colors cursor-pointer"
-                >
-                  &times;
-                </button>
+              <div className="text-center mb-8">
+                <span className="text-xs uppercase tracking-widest text-charcoal/75 font-semibold">
+                  Victória &amp; Daniele &bull; Oficina do Sim
+                </span>
+              </div>
 
-                <img
-                  src="/images/logo_oficina_sim_1786290754245.jpeg"
-                  alt="Oficina do Sim Logo ampliado"
-                  className="max-w-full max-h-[85vh] object-contain rounded-2xl shadow-2xl bg-white"
-                />
-              </motion.div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-center max-w-4xl mx-auto">
+                {/* Daniele (Left) */}
+                <div className="flex flex-col items-center text-center space-y-3 group">
+                  <div className="w-48 h-60 sm:w-52 sm:h-64 rounded-3xl overflow-hidden border-2 border-gold-default/30 shadow-md relative bg-pink-light">
+                    <img
+                      src="/images/dani_founder_1786290769600.jpeg"
+                      alt="Daniele - Proprietária da Oficina do Sim"
+                      className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
+                    />
+                  </div>
+                  <div>
+                    <h3 className="font-serif text-xl font-bold text-charcoal">
+                      Daniele
+                    </h3>
+                    <p className="text-xs text-sage-dark font-medium">
+                      Proprietária & Atendimento
+                    </p>
+                  </div>
+                </div>
+
+                {/* Logo (Center) */}
+                <div className="flex flex-col items-center text-center space-y-3 py-4 md:py-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowLogo(true)}
+                    aria-label="Ampliar logo da Oficina do Sim"
+                    className="w-48 h-48 sm:w-52 sm:h-52 rounded-full border-2 border-gold-default/40 p-3 bg-white shadow-lg flex items-center justify-center hover:border-gold-default transition-all cursor-pointer"
+                  >
+                    <img
+                      src="/images/logo_oficina_sim_1786290754245.jpeg"
+                      alt="Oficina do Sim Logo"
+                      className="w-full h-full object-contain rounded-full"
+                    />
+                  </button>
+                </div>
+
+                {/* Victória (Right) */}
+                <div className="flex flex-col items-center text-center space-y-3 group">
+                  <div className="w-48 h-60 sm:w-52 sm:h-64 rounded-3xl overflow-hidden border-2 border-gold-default/30 shadow-md relative bg-pink-light">
+                    <img
+                      src="/images/victoria_founder_1786290784372.jpeg"
+                      alt="Victória - Proprietária da Oficina do Sim"
+                      className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
+                    />
+                  </div>
+                  <div>
+                    <h3 className="font-serif text-xl font-bold text-charcoal">
+                      Victória
+                    </h3>
+                    <p className="text-xs text-sage-dark font-medium">
+                      Proprietária & Atendimento
+                    </p>
+                  </div>
+                </div>
+              </div>
             </motion.div>
-          )}
-        </AnimatePresence>
+
+            {/* Logo modal */}
+            <AnimatePresence>
+              {showLogo && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="fixed inset-0 z-[9999] bg-black/70 flex items-center justify-center p-6 cursor-pointer"
+                  onClick={() => setShowLogo(false)}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Logo ampliado"
+                >
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    transition={{ duration: 0.2 }}
+                    className="relative max-w-3xl max-h-[90vh]"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setShowLogo(false)}
+                      aria-label="Fechar logo ampliado"
+                      className="absolute -top-4 -right-4 z-10 w-10 h-10 rounded-full bg-white text-charcoal text-2xl leading-none shadow-lg flex items-center justify-center hover:bg-gold-light transition-colors cursor-pointer"
+                    >
+                      &times;
+                    </button>
+
+                    <img
+                      src="/images/logo_oficina_sim_1786290754245.jpeg"
+                      alt="Oficina do Sim Logo ampliado"
+                      className="max-w-full max-h-[85vh] object-contain rounded-2xl shadow-2xl bg-white"
+                    />
+                  </motion.div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </>
+        )}
 
       </div>
     </section>
@@ -492,7 +562,7 @@ export function InstagramFeed() {
             Siga nosso perfil nas redes sociais
           </h2>
           <p className="text-charcoal/75 text-sm sm:text-base mt-3">
-            Acompanhe os bastidores da produção com Victória e Daniele e inspire-se diariamente.
+            Acompanhe os bastidores das produções e inspire-se diariamente.
           </p>
         </div>
 

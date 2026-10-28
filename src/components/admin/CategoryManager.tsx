@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from "react";
+import React, { useState, useMemo } from "react";
 import {
   Tag,
   Plus,
@@ -14,11 +14,12 @@ import {
   Package,
   Loader2,
   Star,
-  Upload,
-  Image as ImageIcon,
-  ArrowUpDown,
   Home,
-  HelpCircle,
+  GripVertical,
+  ChevronUp,
+  ChevronDown,
+  Sparkles,
+  Layers,
 } from "lucide-react";
 import { Category } from "../../types";
 import { useCategories } from "../../hooks/useCategories";
@@ -27,6 +28,11 @@ import {
   isExactDuplicate,
   findSimilarCategory,
 } from "../../utils/categoryUtils";
+import {
+  CategoryArtworkThumbnail,
+  CategoryArtworkIcon,
+  getCategoryFrameType,
+} from "../CategoryIllustration";
 
 export default function CategoryManager() {
   const {
@@ -35,9 +41,9 @@ export default function CategoryManager() {
     error,
     createCategory,
     updateCategory,
+    reorderFeaturedCategories,
     toggleActive,
     deleteCategory,
-    uploadCategoryImage,
     refetch,
   } = useCategories();
 
@@ -51,14 +57,16 @@ export default function CategoryManager() {
     message: string;
   } | null>(null);
 
+  // Drag and Drop State
+  const [draggedCatId, setDraggedCatId] = useState<string | null>(null);
+  const [dragOverCatId, setDragOverCatId] = useState<string | null>(null);
+
   // Novo cadastro
   const [isCreating, setIsCreating] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newCategoryDesc, setNewCategoryDesc] = useState("");
-  const [newCategoryImageUrl, setNewCategoryImageUrl] = useState("");
   const [newCategoryFeatured, setNewCategoryFeatured] = useState(false);
   const [newCategoryOrder, setNewCategoryOrder] = useState<number>(1);
-  const [isUploadingNewImage, setIsUploadingNewImage] = useState(false);
   const [createFeedback, setCreateFeedback] = useState<{
     type: "error" | "warning" | "success";
     message: string;
@@ -69,11 +77,9 @@ export default function CategoryManager() {
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [editName, setEditName] = useState("");
   const [editDescription, setEditDescription] = useState("");
-  const [editImageUrl, setEditImageUrl] = useState("");
   const [editIsFeatured, setEditIsFeatured] = useState(false);
   const [editHomeOrder, setEditHomeOrder] = useState<number>(1);
   const [editActive, setEditActive] = useState(true);
-  const [isUploadingEditImage, setIsUploadingEditImage] = useState(false);
   const [editModalError, setEditModalError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -81,19 +87,18 @@ export default function CategoryManager() {
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  // Referências para inputs de arquivo ocultos
-  const fileInputNewRef = useRef<HTMLInputElement | null>(null);
-  const fileInputEditRef = useRef<HTMLInputElement | null>(null);
-
-  // Categorias destacadas para a Home atualmente (máximo 6)
+  // Categorias destacadas para a Home atualmente (ordenadas por home_order, máximo 6)
   const homeFeaturedCategories = useMemo(() => {
     return categories
       .filter((c) => c.is_featured_home)
       .sort((a, b) => (a.home_order ?? 0) - (b.home_order ?? 0));
   }, [categories]);
 
-  // Quantidade de destaques ativos
+  // Quantidade de destaques totais e ativos visíveis na Home
   const totalFeaturedCount = homeFeaturedCategories.length;
+  const activeFeaturedCount = useMemo(() => {
+    return homeFeaturedCategories.filter((c) => c.active !== false).length;
+  }, [homeFeaturedCategories]);
 
   // Categorias filtradas para a tabela
   const filteredCategories = useMemo(() => {
@@ -124,7 +129,7 @@ export default function CategoryManager() {
     if (isExactDuplicate(trimmed, categories)) {
       setCreateFeedback({
         type: "error",
-        message: "Essa categoria já existe. Escolha outro nome ou selecione a existente.",
+        message: "Já existe uma categoria com esse nome.",
       });
       return;
     }
@@ -139,46 +144,7 @@ export default function CategoryManager() {
     }
   };
 
-  // Upload para Nova Categoria
-  const handleUploadNewImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    try {
-      setIsUploadingNewImage(true);
-      setCreateFeedback(null);
-      const url = await uploadCategoryImage(file);
-      setNewCategoryImageUrl(url);
-    } catch (err: any) {
-      setCreateFeedback({
-        type: "error",
-        message: err.message || "Falha no envio da imagem.",
-      });
-    } finally {
-      setIsUploadingNewImage(false);
-      if (fileInputNewRef.current) fileInputNewRef.current.value = "";
-    }
-  };
-
-  // Upload para Edição de Categoria
-  const handleUploadEditImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    try {
-      setIsUploadingEditImage(true);
-      setEditModalError(null);
-      const url = await uploadCategoryImage(file);
-      setEditImageUrl(url);
-    } catch (err: any) {
-      setEditModalError(err.message || "Falha no envio da imagem.");
-    } finally {
-      setIsUploadingEditImage(false);
-      if (fileInputEditRef.current) fileInputEditRef.current.value = "";
-    }
-  };
-
-  // Criar categoria
+  // Criar categoria (sem necessidade de imagem)
   const handleCreate = async (force: boolean = false) => {
     const trimmed = newCategoryName.trim();
     if (!trimmed) {
@@ -192,27 +158,17 @@ export default function CategoryManager() {
     if (isExactDuplicate(trimmed, categories)) {
       setCreateFeedback({
         type: "error",
-        message: "Essa categoria já existe. Selecione a categoria existente.",
+        message: "Já existe uma categoria com esse nome.",
       });
       return;
     }
 
-    if (newCategoryFeatured) {
-      if (!newCategoryImageUrl) {
-        setCreateFeedback({
-          type: "error",
-          message: "Adicione uma imagem à categoria antes de colocá-la em destaque na página inicial.",
-        });
-        return;
-      }
-
-      if (totalFeaturedCount >= 6) {
-        setCreateFeedback({
-          type: "error",
-          message: "Você pode exibir no máximo 6 categorias na página inicial.",
-        });
-        return;
-      }
+    if (newCategoryFeatured && totalFeaturedCount >= 6) {
+      setCreateFeedback({
+        type: "error",
+        message: "Limite atingido: a página inicial já possui 6 categorias destacadas. Desative uma categoria antes de destacar outra.",
+      });
+      return;
     }
 
     const similar = findSimilarCategory(trimmed, categories);
@@ -229,7 +185,7 @@ export default function CategoryManager() {
     const result = await createCategory({
       name: trimmed,
       description: newCategoryDesc,
-      image_url: newCategoryImageUrl,
+      image_url: "",
       is_featured_home: newCategoryFeatured,
       home_order: newCategoryOrder,
     });
@@ -238,7 +194,6 @@ export default function CategoryManager() {
     if (result.success) {
       setNewCategoryName("");
       setNewCategoryDesc("");
-      setNewCategoryImageUrl("");
       setNewCategoryFeatured(false);
       setNewCategoryOrder(1);
       setCreateFeedback({
@@ -262,7 +217,6 @@ export default function CategoryManager() {
     setEditingCategory(cat);
     setEditName(cat.name);
     setEditDescription(cat.description || "");
-    setEditImageUrl(cat.image_url || cat.image || "");
     setEditIsFeatured(Boolean(cat.is_featured_home));
     setEditHomeOrder(cat.home_order || 1);
     setEditActive(cat.active);
@@ -274,7 +228,7 @@ export default function CategoryManager() {
     setEditModalError(null);
   };
 
-  // Salvar Edição Completa
+  // Salvar Edição Completa (sem upload de imagem, preserva image_url existente no banco)
   const handleSaveModalEdit = async () => {
     if (!editingCategory) return;
 
@@ -284,24 +238,17 @@ export default function CategoryManager() {
       return;
     }
 
-    const otherCats = categories.filter((c) => c.id !== editingCategory.id);
-    if (isExactDuplicate(trimmed, otherCats)) {
-      setEditModalError("Já existe outra categoria com este mesmo nome ou slug.");
+    if (isExactDuplicate(trimmed, categories, editingCategory.id)) {
+      setEditModalError("Já existe uma categoria com esse nome.");
       return;
     }
 
-    // Regras de validação de Destaque na Home
     if (editIsFeatured) {
-      if (!editImageUrl || !editImageUrl.trim()) {
-        setEditModalError("Adicione uma imagem à categoria antes de colocá-la em destaque na página inicial.");
-        return;
-      }
-
       const otherFeatured = categories.filter(
         (c) => c.id !== editingCategory.id && c.is_featured_home
       );
       if (otherFeatured.length >= 6) {
-        setEditModalError("Você pode exibir no máximo 6 categorias na página inicial.");
+        setEditModalError("Limite atingido: você pode exibir no máximo 6 categorias na página inicial. Desative outra primeiro.");
         return;
       }
     }
@@ -312,7 +259,7 @@ export default function CategoryManager() {
     const res = await updateCategory(editingCategory.id, {
       name: trimmed,
       description: editDescription,
-      image_url: editImageUrl,
+      image_url: editingCategory.image_url || editingCategory.image || "",
       is_featured_home: editIsFeatured,
       home_order: Number(editHomeOrder) || 1,
       active: editActive,
@@ -332,70 +279,171 @@ export default function CategoryManager() {
     }
   };
 
-  // Alternar rapidamente o destaque da Home direto na tabela
+  // Alternar destaque da Home diretamente na tabela
   const handleToggleHomeFeatured = async (cat: Category) => {
     setActionAlert(null);
     const willBeFeatured = !cat.is_featured_home;
 
     if (willBeFeatured) {
-      // 1. Validar se possui imagem
-      const hasImage = Boolean(cat.image_url || cat.image);
-      if (!hasImage) {
+      if (totalFeaturedCount >= 6) {
         setActionAlert({
           type: "warning",
-          message: "Adicione uma imagem à categoria antes de colocá-la em destaque na página inicial.",
-        });
-        openEditModal(cat);
-        return;
-      }
-
-      // 2. Validar limite de 6
-      const currentFeatured = categories.filter((c) => c.id !== cat.id && c.is_featured_home);
-      if (currentFeatured.length >= 6) {
-        setActionAlert({
-          type: "warning",
-          message: "Você pode exibir no máximo 6 categorias na página inicial.",
+          message: "Limite atingido: a página inicial já possui 6 categorias destacadas. Desative uma categoria antes de adicionar outra.",
         });
         return;
       }
-    }
 
-    // Próxima ordem sugerida (primeira posição livre de 1 a 6)
-    let nextOrder = 0;
-    if (willBeFeatured) {
+      // Procura a primeira posição livre entre 1 e 6
       const occupied = new Set(
         categories
           .filter((c) => c.id !== cat.id && c.is_featured_home && c.home_order)
           .map((c) => c.home_order)
       );
-      for (let i = 1; i <= 6; i++) {
-        if (!occupied.has(i)) {
-          nextOrder = i;
+      let nextSlot = 1;
+      for (let s = 1; s <= 6; s++) {
+        if (!occupied.has(s)) {
+          nextSlot = s;
           break;
         }
       }
-      if (nextOrder === 0) nextOrder = 1;
+
+      setIsSubmitting(true);
+      const res = await updateCategory(cat.id, {
+        is_featured_home: true,
+        home_order: nextSlot,
+        active: true, // Garante que ao ser destacada na Home, a categoria fica ativa para exibição imediata
+      });
+      setIsSubmitting(false);
+
+      if (res.success) {
+        setActionAlert({
+          type: "success",
+          message: `Categoria "${cat.name}" destacada com sucesso na Home (Posição #${nextSlot})!`,
+        });
+        setTimeout(() => setActionAlert(null), 3500);
+      } else {
+        setActionAlert({
+          type: "error",
+          message: res.error || "Erro ao ativar destaque da categoria.",
+        });
+      }
+    } else {
+      // Desativar categoria destacada
+      setIsSubmitting(true);
+      const res = await updateCategory(cat.id, {
+        is_featured_home: false,
+        home_order: 0,
+      });
+      setIsSubmitting(false);
+
+      if (res.success) {
+        // Recompacta as posições restantes para manter posições 1..N consecutivas
+        const remainingFeaturedIds = homeFeaturedCategories
+          .filter((c) => c.id !== cat.id)
+          .map((c) => c.id);
+
+        if (remainingFeaturedIds.length > 0) {
+          await reorderFeaturedCategories(remainingFeaturedIds);
+        }
+
+        setActionAlert({
+          type: "success",
+          message: `Categoria "${cat.name}" removida dos destaques da Home.`,
+        });
+        setTimeout(() => setActionAlert(null), 3500);
+      } else {
+        setActionAlert({
+          type: "error",
+          message: res.error || "Erro ao remover destaque da categoria.",
+        });
+      }
     }
+  };
+
+  // Alterar a posição de uma categoria destacada (funciona por select ou botões mobile/desktop)
+  const handleMoveFeatured = async (cat: Category, targetPosition: number) => {
+    if (targetPosition < 1 || targetPosition > homeFeaturedCategories.length) return;
+    const currentOrder = homeFeaturedCategories.map((c) => c.id);
+    const oldIndex = currentOrder.indexOf(cat.id);
+    if (oldIndex === -1 || oldIndex === targetPosition - 1) return;
+
+    const newOrder = [...currentOrder];
+    newOrder.splice(oldIndex, 1);
+    newOrder.splice(targetPosition - 1, 0, cat.id);
 
     setIsSubmitting(true);
-    const res = await updateCategory(cat.id, {
-      is_featured_home: willBeFeatured,
-      home_order: nextOrder,
-    });
+    const res = await reorderFeaturedCategories(newOrder);
     setIsSubmitting(false);
 
     if (res.success) {
       setActionAlert({
         type: "success",
-        message: willBeFeatured
-          ? `Categoria "${cat.name}" adicionada aos destaques da Home (Ordem #${nextOrder})!`
-          : `Categoria "${cat.name}" removida dos destaques da Home.`,
+        message: `Posição de "${cat.name}" alterada para #${targetPosition} na Home.`,
       });
-      setTimeout(() => setActionAlert(null), 3500);
+      setTimeout(() => setActionAlert(null), 3000);
     } else {
       setActionAlert({
         type: "error",
-        message: res.error || "Erro ao alterar destaque.",
+        message: res.error || "Erro ao reordenar destaques.",
+      });
+    }
+  };
+
+  // Drag and Drop Handlers
+  const handleDragStart = (e: React.DragEvent, catId: string) => {
+    e.dataTransfer.setData("text/plain", catId);
+    e.dataTransfer.effectAllowed = "move";
+    setDraggedCatId(catId);
+  };
+
+  const handleDragOver = (e: React.DragEvent, targetCatId: string) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    if (dragOverCatId !== targetCatId) {
+      setDragOverCatId(targetCatId);
+    }
+  };
+
+  const handleDragLeave = () => {
+    setDragOverCatId(null);
+  };
+
+  const handleDrop = async (e: React.DragEvent, targetCatId: string) => {
+    e.preventDefault();
+    const sourceCatId = e.dataTransfer.getData("text/plain") || draggedCatId;
+    setDraggedCatId(null);
+    setDragOverCatId(null);
+
+    if (!sourceCatId || sourceCatId === targetCatId) return;
+
+    const sourceCat = categories.find((c) => c.id === sourceCatId);
+    const targetCat = categories.find((c) => c.id === targetCatId);
+    if (!sourceCat || !targetCat) return;
+
+    const currentOrder = homeFeaturedCategories.map((c) => c.id);
+    const sourceIdx = currentOrder.indexOf(sourceCatId);
+    const targetIdx = currentOrder.indexOf(targetCatId);
+
+    if (sourceIdx === -1 || targetIdx === -1) return;
+
+    const newOrder = [...currentOrder];
+    newOrder.splice(sourceIdx, 1);
+    newOrder.splice(targetIdx, 0, sourceCatId);
+
+    setIsSubmitting(true);
+    const res = await reorderFeaturedCategories(newOrder);
+    setIsSubmitting(false);
+
+    if (res.success) {
+      setActionAlert({
+        type: "success",
+        message: `Ordem atualizada: "${sourceCat.name}" movida para o destaque #${targetIdx + 1}!`,
+      });
+      setTimeout(() => setActionAlert(null), 3000);
+    } else {
+      setActionAlert({
+        type: "error",
+        message: res.error || "Erro ao salvar a nova ordem dos destaques.",
       });
     }
   };
@@ -441,7 +489,7 @@ export default function CategoryManager() {
 
   return (
     <div className="space-y-6 text-left">
-      {/* Alerta de erro de sincronização com o banco de dados */}
+      {/* Alerta de sincronização com o banco de dados */}
       {error && (
         <div className="p-4 rounded-2xl text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-300 flex items-center justify-between shadow-xs animate-in fade-in duration-200">
           <div className="flex items-start gap-2.5">
@@ -477,7 +525,7 @@ export default function CategoryManager() {
             {actionAlert.type === "success" && <CheckCircle2 size={16} className="text-green-600 shrink-0" />}
             <span>{actionAlert.message}</span>
           </div>
-          <button onClick={() => setActionAlert(null)} className="p-1 hover:opacity-75">
+          <button onClick={() => setActionAlert(null)} className="p-1 hover:opacity-75 cursor-pointer">
             <X size={15} />
           </button>
         </div>
@@ -490,7 +538,7 @@ export default function CategoryManager() {
             Gerenciamento de Categorias
           </h3>
           <p className="text-xs text-charcoal/70 mt-1">
-            Controle a taxonomia, as imagens das coleções e exatamente quais categorias aparecem na página inicial da loja.
+            Controle as categorias, artes vetoriais e a ordem de exibição na página inicial da loja.
           </p>
         </div>
 
@@ -500,7 +548,6 @@ export default function CategoryManager() {
             setCreateFeedback(null);
             setNewCategoryName("");
             setNewCategoryDesc("");
-            setNewCategoryImageUrl("");
             setNewCategoryFeatured(false);
           }}
           className="flex items-center gap-2 px-4 py-2.5 bg-gold-default hover:bg-gold-dark text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-colors shadow-sm focus:outline-none cursor-pointer shrink-0"
@@ -510,90 +557,134 @@ export default function CategoryManager() {
         </button>
       </div>
 
-      {/* Widget Visual: Categorias em Destaque na Home (Slots 1 a 6) */}
+      {/* Widget Visual: Categorias em Destaque na Home (Slots 1 a 6) com Arraste e Solte */}
       <div className="bg-gradient-to-r from-pink-light/30 via-white to-gold-light/20 border border-pink-default/20 rounded-3xl p-5 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gold-default/15 text-gold-dark flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-gold-default/15 text-gold-dark flex items-center justify-center shrink-0">
               <Home size={16} />
             </div>
             <div>
-              <h4 className="font-serif font-bold text-charcoal text-sm">
-                Seção "Navegar pelas Coleções" na Home
+              <h4 className="font-serif font-bold text-charcoal text-sm flex items-center gap-2">
+                <span>Destaques da Página Inicial</span>
+                <span className="text-[10px] text-gold-dark font-sans font-semibold bg-gold-light/50 px-2 py-0.5 rounded-full">
+                  Arraste para reordenar
+                </span>
               </h4>
               <p className="text-[11px] text-charcoal/60">
-                A Home exibe exatamente 6 cards organizados pela ordem definida abaixo.
+                A Home exibe exatamente 6 cards ilustrados organizados pela ordem definida abaixo.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <span
               className={`px-3 py-1 rounded-full text-xs font-bold ${
-                totalFeaturedCount === 6
+                activeFeaturedCount === 6
                   ? "bg-green-100 text-green-800 border border-green-200"
-                  : totalFeaturedCount > 0
+                  : activeFeaturedCount > 0
                   ? "bg-amber-100 text-amber-900 border border-amber-200"
                   : "bg-gray-100 text-charcoal/60"
               }`}
             >
-              {totalFeaturedCount} de 6 posições preenchidas
+              {activeFeaturedCount} de 6 ativas na Home
+              {totalFeaturedCount > activeFeaturedCount && (
+                <span className="ml-1 text-[11px] font-normal text-amber-800">
+                  ({totalFeaturedCount - activeFeaturedCount} inativa{totalFeaturedCount - activeFeaturedCount > 1 ? "s" : ""})
+                </span>
+              )}
             </span>
           </div>
         </div>
 
-        {/* Grade compacta com os 6 slots */}
+        {/* Grade compacta com os 6 slots com suporte a Arraste e Solte */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {[1, 2, 3, 4, 5, 6].map((position) => {
             const featuredInSlot = homeFeaturedCategories.find((c) => c.home_order === position);
             const fallbackFeatured = !featuredInSlot ? homeFeaturedCategories[position - 1] : featuredInSlot;
             const category = fallbackFeatured;
+            const isBeingDragged = category && draggedCatId === category.id;
+            const isDragOver = category && dragOverCatId === category.id;
 
             return (
               <div
                 key={position}
-                onClick={() => category && openEditModal(category)}
-                className={`relative rounded-2xl border p-2.5 transition-all text-left group ${
-                  category
-                    ? "bg-white border-gold-default/30 hover:border-gold-default shadow-2xs cursor-pointer hover:shadow-xs"
-                    : "bg-offwhite/50 border-dashed border-charcoal/20 flex flex-col items-center justify-center min-h-[90px]"
+                draggable={Boolean(category)}
+                onDragStart={(e) => category && handleDragStart(e, category.id)}
+                onDragOver={(e) => category && handleDragOver(e, category.id)}
+                onDragLeave={handleDragLeave}
+                onDrop={(e) => category && handleDrop(e, category.id)}
+                className={`relative rounded-2xl border p-2.5 transition-all text-left group select-none ${
+                  isBeingDragged
+                    ? "opacity-40 border-dashed border-gold-default bg-gold-light/20 scale-95"
+                    : isDragOver
+                    ? "border-gold-default ring-2 ring-gold-default/30 bg-gold-light/30 scale-102"
+                    : category
+                    ? "bg-white border-gold-default/30 hover:border-gold-default shadow-2xs cursor-grab active:cursor-grabbing hover:shadow-xs"
+                    : "bg-offwhite/50 border-dashed border-charcoal/20 flex flex-col items-center justify-center min-h-[110px]"
                 }`}
               >
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-gold-dark bg-gold-light/40 px-2 py-0.5 rounded-md">
-                    #{position}
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-gold-dark bg-gold-light/40 px-2 py-0.5 rounded-md flex items-center gap-1">
+                    {category && <GripVertical size={11} className="text-gold-dark/60" />}
+                    <span>#{position}</span>
                   </span>
                   {category && (
-                    <Edit2
-                      size={12}
-                      className="text-charcoal/30 group-hover:text-gold-default transition-colors"
-                    />
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openEditModal(category);
+                      }}
+                      className="text-charcoal/30 hover:text-gold-default p-1 transition-colors cursor-pointer"
+                      title="Editar detalhes da categoria"
+                    >
+                      <Edit2 size={12} />
+                    </button>
                   )}
                 </div>
 
                 {category ? (
-                  <div className="space-y-1.5">
-                    <div className="aspect-video w-full rounded-lg overflow-hidden bg-gray-100 relative">
-                      {category.image_url || category.image ? (
-                        <img
-                          src={category.image_url || category.image}
-                          alt={category.name}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-charcoal/30">
-                          <ImageIcon size={16} />
-                        </div>
+                  <div className="space-y-2">
+                    {/* Visualização da Arte Vetorial correspondente */}
+                    <div className="w-full h-14 rounded-xl bg-gradient-to-br from-offwhite via-white to-pink-light/30 border border-pink-default/15 flex items-center justify-center text-gold-dark shadow-2xs group-hover:scale-102 transition-transform">
+                      <CategoryArtworkIcon
+                        frameType={getCategoryFrameType(category)}
+                        className="w-6 h-6 stroke-current"
+                      />
+                    </div>
+                    <div>
+                      <p className="font-serif font-bold text-xs text-charcoal truncate" title={category.name}>
+                        {category.name}
+                      </p>
+                      <div className="flex items-center justify-between gap-1 mt-0.5">
+                        <span className="text-[9.5px] text-charcoal/50 block capitalize truncate">
+                          {getCategoryFrameType(category).replace(/-/g, " ")}
+                        </span>
+                        {category.active === false && (
+                          <span className="text-[8px] font-bold text-amber-800 bg-amber-100 border border-amber-300 px-1 rounded shrink-0" title="Categoria inativa não aparece na Home pública">
+                            Inativa
+                          </span>
+                        )}
+                      </div>
+                      {category.active === false && (
+                        <button
+                          type="button"
+                          onClick={async (e) => {
+                            e.stopPropagation();
+                            await handleToggleActive(category);
+                          }}
+                          className="text-[9px] text-gold-dark hover:text-gold-default font-semibold underline mt-1 block cursor-pointer"
+                        >
+                          Ativar para exibir
+                        </button>
                       )}
                     </div>
-                    <p className="font-serif font-bold text-xs text-charcoal truncate" title={category.name}>
-                      {category.name}
-                    </p>
                   </div>
                 ) : (
-                  <div className="text-center py-2">
-                    <span className="text-[10px] text-charcoal/40 font-medium">Vago</span>
+                  <div className="text-center py-4">
+                    <span className="text-[11px] text-charcoal/40 font-medium block">Slot Livre</span>
+                    <span className="text-[9px] text-charcoal/30 block mt-0.5">Ative na tabela abaixo</span>
                   </div>
                 )}
               </div>
@@ -602,7 +693,7 @@ export default function CategoryManager() {
         </div>
       </div>
 
-      {/* Painel de Criação de Categoria */}
+      {/* Painel de Criação de Categoria (Sem campo de upload de imagem) */}
       {isCreating && (
         <div className="bg-white border border-pink-default/30 rounded-3xl p-6 shadow-xs animate-in fade-in duration-200">
           <div className="flex items-center justify-between mb-5 border-b border-pink-default/15 pb-3">
@@ -614,14 +705,14 @@ export default function CategoryManager() {
             </div>
             <button
               onClick={() => setIsCreating(false)}
-              className="text-charcoal/40 hover:text-charcoal p-1 rounded-lg"
+              className="text-charcoal/40 hover:text-charcoal p-1 rounded-lg cursor-pointer"
             >
               <X size={18} />
             </button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Lado Esquerdo: Nome, Descrição e Destaque */}
+            {/* Lado Esquerdo: Dados da Categoria */}
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-charcoal mb-1.5">
@@ -631,7 +722,7 @@ export default function CategoryManager() {
                   type="text"
                   value={newCategoryName}
                   onChange={(e) => handleNewNameChange(e.target.value)}
-                  placeholder="Ex: Kits para Padrinhos, Lembrancinhas..."
+                  placeholder="Ex: Lembrancinhas, Velas artesanais, Terços..."
                   className="w-full px-4 py-2.5 bg-offwhite border border-pink-default/20 rounded-xl focus:outline-none focus:border-gold-default text-sm text-charcoal"
                   autoFocus
                 />
@@ -647,18 +738,15 @@ export default function CategoryManager() {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-charcoal mb-1.5">
-                  Descrição Curta (para o card da Home)
+                  Descrição Curta (Opcional)
                 </label>
                 <textarea
                   rows={3}
                   value={newCategoryDesc}
                   onChange={(e) => setNewCategoryDesc(e.target.value)}
-                  placeholder="Ex: Conjuntos completos e sofisticados para convidar ou agradecer seus padrinhos..."
+                  placeholder="Ex: Mimos e lembranças especiais pensados sob medida para o seu evento..."
                   className="w-full px-4 py-2.5 bg-offwhite border border-pink-default/20 rounded-xl focus:outline-none focus:border-gold-default text-xs text-charcoal resize-none"
                 />
-                <span className="text-[10px] text-charcoal/50">
-                  Ideal entre 80 e 130 caracteres para um alinhamento harmonioso no layout.
-                </span>
               </div>
 
               {/* Opção de Destaque na Home */}
@@ -669,18 +757,10 @@ export default function CategoryManager() {
                     checked={newCategoryFeatured}
                     onChange={(e) => {
                       const checked = e.target.checked;
-                      if (checked && !newCategoryImageUrl) {
-                        setCreateFeedback({
-                          type: "warning",
-                          message:
-                            "Adicione uma imagem à categoria antes de colocá-la em destaque na página inicial.",
-                        });
-                        return;
-                      }
                       if (checked && totalFeaturedCount >= 6) {
                         setCreateFeedback({
                           type: "warning",
-                          message: "Você pode exibir no máximo 6 categorias na página inicial.",
+                          message: "Limite atingido: a página inicial já possui 6 categorias destacadas. Desative uma categoria antes de destacar outra.",
                         });
                         return;
                       }
@@ -692,7 +772,7 @@ export default function CategoryManager() {
                   <div>
                     <span className="text-xs font-bold text-charcoal flex items-center gap-1.5">
                       <Star size={13} className="text-gold-dark fill-gold-default" />
-                      Mostrar na seção de coleções da Home
+                      Destacar na página inicial (Home)
                     </span>
                     <span className="text-[10px] text-charcoal/60 block">
                       Aparecerá nos 6 cards de destaque na página inicial da loja.
@@ -703,12 +783,12 @@ export default function CategoryManager() {
                 {newCategoryFeatured && (
                   <div className="pt-2 border-t border-pink-default/15 flex items-center gap-3">
                     <label className="text-xs font-semibold text-charcoal">
-                      Ordem de Exibição (1 a 6):
+                      Posição inicial desejada:
                     </label>
                     <select
                       value={newCategoryOrder}
                       onChange={(e) => setNewCategoryOrder(Number(e.target.value))}
-                      className="px-3 py-1.5 bg-white border border-pink-default/30 rounded-xl text-xs font-bold text-charcoal focus:outline-none focus:border-gold-default"
+                      className="px-3 py-1.5 bg-white border border-pink-default/30 rounded-xl text-xs font-bold text-charcoal focus:outline-none focus:border-gold-default cursor-pointer"
                     >
                       {[1, 2, 3, 4, 5, 6].map((num) => (
                         <option key={num} value={num}>
@@ -721,90 +801,31 @@ export default function CategoryManager() {
               </div>
             </div>
 
-            {/* Lado Direito: Upload da Imagem da Categoria */}
+            {/* Lado Direito: Prévia Automática da Arte Vetorial (Substitui campo de upload de imagem) */}
             <div className="space-y-4">
               <label className="block text-xs font-bold uppercase tracking-wider text-charcoal">
-                Imagem da Categoria {newCategoryFeatured ? "*" : "(Opcional)"}
+                Identidade Visual Vetorial (Automática)
               </label>
 
-              <input
-                ref={fileInputNewRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/jpg"
-                onChange={handleUploadNewImage}
-                className="hidden"
-              />
-
-              {newCategoryImageUrl ? (
-                <div className="space-y-3">
-                  <div className="aspect-video w-full rounded-2xl overflow-hidden border border-pink-default/20 relative group bg-charcoal/5">
-                    <img
-                      src={newCategoryImageUrl}
-                      alt="Prévia da categoria"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-charcoal/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => fileInputNewRef.current?.click()}
-                        disabled={isUploadingNewImage}
-                        className="px-3 py-1.5 bg-white text-charcoal hover:bg-gold-light rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer"
-                      >
-                        <Upload size={13} />
-                        <span>Substituir</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setNewCategoryImageUrl("");
-                          if (newCategoryFeatured) setNewCategoryFeatured(false);
-                        }}
-                        className="px-3 py-1.5 bg-red-600 text-white hover:bg-red-700 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer"
-                      >
-                        <Trash2 size={13} />
-                        <span>Remover</span>
-                      </button>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between text-[11px] text-charcoal/60">
-                    <span>Imagem carregada com sucesso</span>
-                    <button
-                      type="button"
-                      onClick={() => fileInputNewRef.current?.click()}
-                      className="text-gold-dark font-bold hover:underline cursor-pointer"
-                    >
-                      Alterar imagem
-                    </button>
-                  </div>
+              <div className="p-6 bg-gradient-to-b from-offwhite via-white to-pink-light/20 rounded-2xl border border-pink-default/20 flex flex-col items-center justify-center text-center space-y-3">
+                <div className="w-16 h-16 rounded-2xl bg-white border border-pink-default/20 flex items-center justify-center text-gold-dark shadow-xs">
+                  <CategoryArtworkIcon
+                    frameType={getCategoryFrameType({ name: newCategoryName })}
+                    className="w-8 h-8 stroke-current"
+                  />
                 </div>
-              ) : (
-                <div
-                  onClick={() => fileInputNewRef.current?.click()}
-                  className="aspect-video w-full rounded-2xl border-2 border-dashed border-pink-default/40 hover:border-gold-default bg-offwhite/50 hover:bg-pink-light/10 flex flex-col items-center justify-center p-6 text-center cursor-pointer transition-colors"
-                >
-                  {isUploadingNewImage ? (
-                    <div className="flex flex-col items-center gap-2">
-                      <Loader2 size={24} className="animate-spin text-gold-dark" />
-                      <span className="text-xs font-semibold text-charcoal">Enviando imagem para o Supabase...</span>
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      <div className="w-10 h-10 rounded-full bg-pink-light/40 text-gold-dark flex items-center justify-center mx-auto">
-                        <Upload size={18} />
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold text-charcoal">
-                          Clique para selecionar a imagem
-                        </p>
-                        <p className="text-[11px] text-charcoal/50 mt-0.5">
-                          Formatos aceitos: JPG, PNG, WEBP (Máx. 5MB)
-                        </p>
-                      </div>
-                    </div>
-                  )}
+                <div>
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-gold-dark bg-gold-light/50 px-2.5 py-0.5 rounded-full inline-block">
+                    Desenho Atribuído: {getCategoryFrameType({ name: newCategoryName })}
+                  </span>
+                  <p className="font-serif font-bold text-charcoal text-sm mt-1">
+                    {newCategoryName.trim() || "Nome da Categoria"}
+                  </p>
+                  <p className="text-[11px] text-charcoal/60 mt-1 max-w-xs leading-relaxed">
+                    A categoria recebe uma arte vetorial SVG em traços dourados e marfim automaticamente baseada em seu segmento. Não é necessário enviar imagens.
+                  </p>
                 </div>
-              )}
+              </div>
 
               {/* Alertas de validação e similaridade */}
               {createFeedback && (
@@ -858,7 +879,7 @@ export default function CategoryManager() {
           <div className="flex items-center gap-3 pt-6 border-t border-pink-default/15 mt-6">
             <button
               onClick={() => handleCreate(false)}
-              disabled={isSubmitting || !newCategoryName.trim() || isUploadingNewImage}
+              disabled={isSubmitting || !newCategoryName.trim()}
               className="px-6 py-2.5 bg-charcoal hover:bg-gold-default text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer shadow-sm"
             >
               {isSubmitting ? (
@@ -879,7 +900,6 @@ export default function CategoryManager() {
                 setIsCreating(false);
                 setNewCategoryName("");
                 setNewCategoryDesc("");
-                setNewCategoryImageUrl("");
                 setNewCategoryFeatured(false);
                 setCreateFeedback(null);
               }}
@@ -924,7 +944,7 @@ export default function CategoryManager() {
             }`}
           >
             <Star size={12} className={statusFilter === "featured" ? "fill-white" : ""} />
-            <span>Home ({categories.filter((c) => c.is_featured_home).length})</span>
+            <span>Home ({homeFeaturedCategories.length})</span>
           </button>
           <button
             onClick={() => setStatusFilter("active")}
@@ -956,7 +976,7 @@ export default function CategoryManager() {
             <AlertTriangle size={15} className="shrink-0 mt-0.5" />
             <span>{deleteError}</span>
           </div>
-          <button onClick={() => setDeleteError(null)} className="p-1 hover:text-red-900">
+          <button onClick={() => setDeleteError(null)} className="p-1 hover:text-red-900 cursor-pointer">
             <X size={14} />
           </button>
         </div>
@@ -971,9 +991,9 @@ export default function CategoryManager() {
           <table className="w-full text-left text-xs">
             <thead className="bg-offwhite text-charcoal/60 uppercase tracking-widest text-[10px] font-bold border-b border-pink-default/15">
               <tr>
-                <th className="px-5 py-4 w-16">Imagem</th>
+                <th className="px-5 py-4 w-16">Arte</th>
                 <th className="px-5 py-4">Categoria & Detalhes</th>
-                <th className="px-4 py-4 text-center">Destaque na Home</th>
+                <th className="px-4 py-4 text-center min-w-[210px]">Destaque na Home</th>
                 <th className="px-4 py-4 text-center">Produtos</th>
                 <th className="px-4 py-4 text-center">Status</th>
                 <th className="px-5 py-4 text-right">Ações</th>
@@ -986,14 +1006,14 @@ export default function CategoryManager() {
                   .map((_, i) => (
                     <tr key={i} className="animate-pulse">
                       <td className="px-5 py-4">
-                        <div className="w-12 h-8 bg-gray-200 rounded-lg" />
+                        <div className="w-10 h-10 bg-gray-200 rounded-xl" />
                       </td>
                       <td className="px-5 py-4">
                         <div className="h-4 bg-gray-200 rounded w-36 mb-1" />
                         <div className="h-3 bg-gray-200 rounded w-24" />
                       </td>
                       <td className="px-4 py-4 text-center">
-                        <div className="h-5 bg-gray-200 rounded-full w-20 mx-auto" />
+                        <div className="h-6 bg-gray-200 rounded-full w-28 mx-auto" />
                       </td>
                       <td className="px-4 py-4 text-center">
                         <div className="h-4 bg-gray-200 rounded w-8 mx-auto" />
@@ -1016,40 +1036,42 @@ export default function CategoryManager() {
                 filteredCategories.map((cat) => {
                   const isDeleting = deleteConfirmId === cat.id;
                   const productCount = cat.productCount || 0;
-                  const categoryImage = cat.image_url || cat.image;
+                  const isBeingDragged = draggedCatId === cat.id;
+                  const isDragTarget = dragOverCatId === cat.id;
+                  const isFeatured = Boolean(cat.is_featured_home);
+                  const currentFeaturedIndex = isFeatured
+                    ? homeFeaturedCategories.findIndex((c) => c.id === cat.id)
+                    : -1;
+                  const currentOrderNum = isFeatured ? (cat.home_order || currentFeaturedIndex + 1) : 0;
 
                   return (
                     <tr
                       key={cat.id}
-                      className={`hover:bg-pink-light/20 transition-colors ${
+                      draggable={isFeatured}
+                      onDragStart={(e) => isFeatured && handleDragStart(e, cat.id)}
+                      onDragOver={(e) => isFeatured && handleDragOver(e, cat.id)}
+                      onDragLeave={handleDragLeave}
+                      onDrop={(e) => isFeatured && handleDrop(e, cat.id)}
+                      className={`hover:bg-pink-light/20 transition-all ${
                         !cat.active ? "opacity-65 bg-gray-50/50" : ""
+                      } ${isBeingDragged ? "opacity-30 bg-gold-light/20" : ""} ${
+                        isDragTarget ? "border-y-2 border-gold-default bg-gold-light/30" : ""
                       }`}
                     >
-                      {/* Miniatura da Imagem */}
+                      {/* Miniatura da Arte Vetorial (Substitui imagem rasterizada) */}
                       <td className="px-5 py-3.5">
                         <div
                           onClick={() => openEditModal(cat)}
-                          className="w-12 h-9 rounded-lg overflow-hidden bg-pink-light/40 border border-pink-default/20 relative group cursor-pointer"
-                          title="Clique para editar imagem"
+                          className="cursor-pointer"
+                          title={`Arte vetorial: ${getCategoryFrameType(cat)}`}
                         >
-                          {categoryImage ? (
-                            <img
-                              src={categoryImage}
-                              alt={cat.name}
-                              referrerPolicy="no-referrer"
-                              className="w-full h-full object-cover group-hover:scale-110 transition-transform"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center text-charcoal/30">
-                              <ImageIcon size={14} />
-                            </div>
-                          )}
+                          <CategoryArtworkThumbnail category={cat} size="md" />
                         </div>
                       </td>
 
                       {/* Nome, Slug e Descrição */}
                       <td className="px-5 py-3.5 max-w-xs">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="font-semibold text-charcoal text-xs">{cat.name}</span>
                           <span className="text-[10px] text-charcoal/40 font-mono">({cat.slug})</span>
                         </div>
@@ -1060,33 +1082,84 @@ export default function CategoryManager() {
                         )}
                       </td>
 
-                      {/* Destaque na Home */}
+                      {/* Destaque na Home & Reordenação Direta */}
                       <td className="px-4 py-3.5 text-center">
-                        <div className="flex items-center justify-center gap-2">
+                        <div className="flex flex-col sm:flex-row items-center justify-center gap-2">
+                          {/* Botão de Ativação / Desativação Direta */}
                           <button
                             type="button"
                             onClick={() => handleToggleHomeFeatured(cat)}
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
-                              cat.is_featured_home
-                                ? "bg-gold-light/60 text-gold-dark border border-gold-default/30 shadow-2xs"
-                                : "bg-gray-100 text-charcoal/40 hover:bg-gray-200"
+                            disabled={isSubmitting}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold transition-all cursor-pointer min-h-[34px] ${
+                              isFeatured
+                                ? "bg-gold-light/70 text-gold-dark border border-gold-default/40 shadow-2xs hover:bg-gold-light"
+                                : "bg-gray-100 text-charcoal/60 hover:bg-gold-light/30 hover:text-gold-dark border border-transparent"
                             }`}
                             title={
-                              cat.is_featured_home
-                                ? `Exibida na Home na posição #${cat.home_order}. Clique para remover.`
-                                : "Clique para exibir na Home (máximo 6 categorias)"
+                              isFeatured
+                                ? `Atualmente na posição #${currentOrderNum}. Clique para desativar da Home.`
+                                : "Clique para ativar destaque na página inicial"
                             }
                           >
                             <Star
-                              size={12}
-                              className={cat.is_featured_home ? "fill-gold-default text-gold-dark" : "text-charcoal/40"}
+                              size={13}
+                              className={isFeatured ? "fill-gold-default text-gold-dark" : "text-charcoal/40"}
                             />
-                            <span>
-                              {cat.is_featured_home
-                                ? `Posição #${cat.home_order || 1}`
-                                : "Não exibida"}
-                            </span>
+                            <span>{isFeatured ? `Destaque #${currentOrderNum}` : "Ativar Destaque"}</span>
                           </button>
+
+                          {/* Seletor e Controles de Posição (Mobile, Toque e Desktop) */}
+                          {isFeatured && (
+                            <div className="inline-flex items-center gap-1 bg-offwhite p-1 rounded-xl border border-pink-default/20">
+                              {/* Seletor dropdown acessível para toque */}
+                              <select
+                                aria-label={`Alterar posição da categoria ${cat.name}`}
+                                value={currentOrderNum}
+                                onChange={(e) => handleMoveFeatured(cat, Number(e.target.value))}
+                                disabled={isSubmitting}
+                                className="bg-white border border-pink-default/30 rounded-lg text-[10px] font-bold text-charcoal px-1.5 py-1 focus:outline-none focus:border-gold-default cursor-pointer min-h-[30px]"
+                                title="Selecionar nova posição"
+                              >
+                                {Array.from({ length: totalFeaturedCount }, (_, i) => i + 1).map((pos) => (
+                                  <option key={pos} value={pos}>
+                                    #{pos}
+                                  </option>
+                                ))}
+                              </select>
+
+                              {/* Botão Mover para Cima */}
+                              <button
+                                type="button"
+                                aria-label="Mover para cima"
+                                disabled={isSubmitting || currentOrderNum <= 1}
+                                onClick={() => handleMoveFeatured(cat, currentOrderNum - 1)}
+                                className="p-1 rounded text-charcoal/50 hover:text-gold-dark hover:bg-white disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                                title="Mover para cima"
+                              >
+                                <ChevronUp size={14} />
+                              </button>
+
+                              {/* Botão Mover para Baixo */}
+                              <button
+                                type="button"
+                                aria-label="Mover para baixo"
+                                disabled={isSubmitting || currentOrderNum >= totalFeaturedCount}
+                                onClick={() => handleMoveFeatured(cat, currentOrderNum + 1)}
+                                className="p-1 rounded text-charcoal/50 hover:text-gold-dark hover:bg-white disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                                title="Mover para baixo"
+                              >
+                                <ChevronDown size={14} />
+                              </button>
+
+                              {/* Alça de Arraste (Desktop) */}
+                              <div
+                                className="hidden sm:flex items-center justify-center text-charcoal/30 hover:text-gold-dark px-1 cursor-grab active:cursor-grabbing"
+                                title="Arrastar para reordenar"
+                              >
+                                <GripVertical size={13} />
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </td>
 
@@ -1104,7 +1177,7 @@ export default function CategoryManager() {
                         </span>
                       </td>
 
-                      {/* Status */}
+                      {/* Status Ativa / Inativa */}
                       <td className="px-4 py-3.5 text-center">
                         <span
                           className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
@@ -1159,7 +1232,7 @@ export default function CategoryManager() {
                             <button
                               onClick={() => openEditModal(cat)}
                               className="p-1.5 text-charcoal/50 hover:text-gold-default hover:bg-pink-light/40 rounded-lg border border-transparent hover:border-pink-default/20 transition-colors cursor-pointer"
-                              title="Editar Categoria, Imagem e Destaques"
+                              title="Editar Categoria e Destaques"
                             >
                               <Edit2 size={14} />
                             </button>
@@ -1197,7 +1270,7 @@ export default function CategoryManager() {
         </div>
       </div>
 
-      {/* Modal de Edição Completa da Categoria */}
+      {/* Modal de Edição Completa da Categoria (Sem campo de upload de imagem) */}
       {editingCategory && (
         <div className="fixed inset-0 z-50 bg-charcoal/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-7 shadow-xl border border-pink-default/30 space-y-6 my-8 text-left">
@@ -1205,7 +1278,7 @@ export default function CategoryManager() {
             <div className="flex items-center justify-between border-b border-pink-default/15 pb-4">
               <div>
                 <span className="text-[10px] uppercase font-bold tracking-widest text-gold-dark bg-gold-light/40 px-2.5 py-0.5 rounded-full">
-                  Configuração de Coleção
+                  Configuração de Categoria
                 </span>
                 <h3 className="font-serif text-xl font-bold text-charcoal mt-1">
                   Editar Categoria: {editingCategory.name}
@@ -1228,99 +1301,36 @@ export default function CategoryManager() {
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              {/* Lado Esquerdo: Imagem da Categoria */}
+              {/* Lado Esquerdo: Identidade Visual Vetorial (Substitui upload de foto) */}
               <div className="space-y-3">
                 <label className="block text-xs font-bold uppercase tracking-wider text-charcoal">
-                  Imagem da Categoria {editIsFeatured ? "*" : "(Opcional)"}
+                  Arte Vetorial Exclusiva
                 </label>
 
-                <input
-                  ref={fileInputEditRef}
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/jpg"
-                  onChange={handleUploadEditImage}
-                  className="hidden"
-                />
-
-                {editImageUrl ? (
-                  <div className="space-y-3">
-                    <div className="aspect-video w-full rounded-2xl overflow-hidden border border-pink-default/20 relative group bg-charcoal/5">
-                      <img
-                        src={editImageUrl}
-                        alt={editName}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                      />
-                      <div className="absolute inset-0 bg-charcoal/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2.5">
-                        <button
-                          type="button"
-                          onClick={() => fileInputEditRef.current?.click()}
-                          disabled={isUploadingEditImage}
-                          className="px-3 py-1.5 bg-white text-charcoal hover:bg-gold-light rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer"
-                        >
-                          <Upload size={13} />
-                          <span>Substituir</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditImageUrl("");
-                            if (editIsFeatured) setEditIsFeatured(false);
-                          }}
-                          className="px-3 py-1.5 bg-red-600 text-white hover:bg-red-700 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer"
-                        >
-                          <Trash2 size={13} />
-                          <span>Remover</span>
-                        </button>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] text-charcoal/60">
-                      <span className="text-green-700 font-semibold flex items-center gap-1">
-                        <CheckCircle2 size={12} /> Imagem configurada
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => fileInputEditRef.current?.click()}
-                        className="text-gold-dark font-bold hover:underline cursor-pointer"
-                      >
-                        Substituir foto
-                      </button>
-                    </div>
+                <div className="aspect-video w-full rounded-2xl bg-gradient-to-br from-offwhite via-white to-pink-light/30 border border-pink-default/20 flex flex-col items-center justify-center p-6 text-center space-y-2 shadow-2xs">
+                  <div className="w-14 h-14 rounded-2xl bg-white border border-pink-default/15 flex items-center justify-center text-gold-dark shadow-2xs">
+                    <CategoryArtworkIcon
+                      frameType={getCategoryFrameType({ name: editName || editingCategory.name })}
+                      className="w-7 h-7 stroke-current"
+                    />
                   </div>
-                ) : (
-                  <div
-                    onClick={() => fileInputEditRef.current?.click()}
-                    className="aspect-video w-full rounded-2xl border-2 border-dashed border-pink-default/40 hover:border-gold-default bg-offwhite/50 hover:bg-pink-light/10 flex flex-col items-center justify-center p-6 text-center cursor-pointer transition-colors"
-                  >
-                    {isUploadingEditImage ? (
-                      <div className="flex flex-col items-center gap-2">
-                        <Loader2 size={24} className="animate-spin text-gold-dark" />
-                        <span className="text-xs font-semibold text-charcoal">Enviando imagem...</span>
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        <div className="w-10 h-10 rounded-full bg-pink-light/40 text-gold-dark flex items-center justify-center mx-auto">
-                          <Upload size={18} />
-                        </div>
-                        <div>
-                          <p className="text-xs font-bold text-charcoal">
-                            Clique para selecionar foto
-                          </p>
-                          <p className="text-[11px] text-charcoal/50 mt-0.5">
-                            Formatos: JPG, PNG, WEBP (Máx. 5MB)
-                          </p>
-                        </div>
-                      </div>
-                    )}
+                  <div>
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-gold-dark bg-gold-light/50 px-2 py-0.5 rounded-md inline-block">
+                      {getCategoryFrameType({ name: editName || editingCategory.name })}
+                    </span>
+                    <p className="text-[11px] text-charcoal/60 mt-1 max-w-[200px] leading-tight">
+                      Apresentação vetorial minimalista em alta definição, sem fotos rasterizadas.
+                    </p>
                   </div>
-                )}
+                </div>
 
-                <p className="text-[10px] text-charcoal/50 leading-relaxed">
-                  A imagem é salva no bucket organizado e exibida com proporção 16:9 na Home e catálogo.
-                </p>
+                <div className="p-3 bg-pink-light/20 rounded-xl border border-pink-default/15 text-[11px] text-charcoal/70">
+                  <span className="font-bold block text-charcoal">Identidade Padronizada:</span>
+                  Todas as categorias na loja utilizam traços finos em dourado sobre fundo creme suave, transmitindo acabamento profissional e sofisticado.
+                </div>
               </div>
 
-              {/* Lado Direito: Nome, Descrição e Destaques */}
+              {/* Lado Direito: Nome, Descrição e Status */}
               <div className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-charcoal mb-1.5">
@@ -1339,18 +1349,15 @@ export default function CategoryManager() {
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-charcoal mb-1.5">
-                    Descrição Curta da Coleção
+                    Descrição Curta da Categoria
                   </label>
                   <textarea
                     rows={3}
                     value={editDescription}
                     onChange={(e) => setEditDescription(e.target.value)}
-                    placeholder="Descrição exibida no card da página inicial..."
+                    placeholder="Descrição da categoria..."
                     className="w-full px-3.5 py-2.5 bg-offwhite border border-pink-default/20 rounded-xl focus:outline-none focus:border-gold-default text-xs text-charcoal resize-none"
                   />
-                  <span className="text-[10px] text-charcoal/50 block">
-                    {editDescription.length} caracteres
-                  </span>
                 </div>
 
                 {/* Status Ativa / Inativa */}
@@ -1386,7 +1393,7 @@ export default function CategoryManager() {
               </div>
             </div>
 
-            {/* Bloco de Configuração da Home */}
+            {/* Bloco de Configuração de Destaque na Home */}
             <div className="p-4 bg-gradient-to-r from-gold-light/20 to-pink-light/20 rounded-2xl border border-gold-default/20 space-y-3">
               <label className="flex items-start gap-3 cursor-pointer select-none">
                 <input
@@ -1395,20 +1402,12 @@ export default function CategoryManager() {
                   onChange={(e) => {
                     const checked = e.target.checked;
                     if (checked) {
-                      // 1. Validar imagem
-                      if (!editImageUrl || !editImageUrl.trim()) {
-                        setEditModalError(
-                          "Adicione uma imagem à categoria antes de colocá-la em destaque na página inicial."
-                        );
-                        return;
-                      }
-                      // 2. Validar limite de 6
                       const otherFeatured = categories.filter(
                         (c) => c.id !== editingCategory.id && c.is_featured_home
                       );
                       if (otherFeatured.length >= 6) {
                         setEditModalError(
-                          "Você pode exibir no máximo 6 categorias na página inicial."
+                          "Limite atingido: a página inicial já possui 6 categorias destacadas. Desative uma categoria antes de adicionar outra."
                         );
                         return;
                       }
@@ -1421,53 +1420,37 @@ export default function CategoryManager() {
                 <div>
                   <span className="text-xs font-bold text-charcoal flex items-center gap-1.5">
                     <Star size={13} className="text-gold-dark fill-gold-default" />
-                    Mostrar na página inicial (Home)
+                    Destacar na página inicial (Home)
                   </span>
                   <span className="text-[11px] text-charcoal/65 block mt-0.5">
-                    Exibe este card na seção "Navegar pelas Coleções" (limite total de 6 categorias).
+                    Exibe este card na seção "Navegar pelas Categorias" (limite total de 6 categorias).
                   </span>
                 </div>
               </label>
 
               {editIsFeatured && (
-                <>
-                  <div className="pt-3 border-t border-gold-default/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <ArrowUpDown size={14} className="text-gold-dark" />
-                      <span className="text-xs font-bold text-charcoal">
-                        Ordem de Exibição na Home:
-                      </span>
-                    </div>
+                <div className="pt-3 border-t border-gold-default/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <span className="text-xs font-bold text-charcoal">
+                    Ordem de Exibição na Home:
+                  </span>
 
-                    <div className="flex items-center gap-1.5">
-                      {[1, 2, 3, 4, 5, 6].map((num) => (
-                        <button
-                          key={num}
-                          type="button"
-                          onClick={() => setEditHomeOrder(num)}
-                          className={`w-8 h-8 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                            editHomeOrder === num
-                              ? "bg-gold-default text-white shadow-xs scale-105"
-                              : "bg-white text-charcoal/70 border border-gold-default/30 hover:bg-gold-light/40"
-                          }`}
-                        >
-                          {num}
-                        </button>
-                      ))}
-                    </div>
+                  <div className="flex items-center gap-1.5">
+                    {[1, 2, 3, 4, 5, 6].map((num) => (
+                      <button
+                        key={num}
+                        type="button"
+                        onClick={() => setEditHomeOrder(num)}
+                        className={`w-8 h-8 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                          editHomeOrder === num
+                            ? "bg-gold-default text-white shadow-xs scale-105"
+                            : "bg-white text-charcoal/70 border border-gold-default/30 hover:bg-gold-light/40"
+                        }`}
+                      >
+                        {num}
+                      </button>
+                    ))}
                   </div>
-
-                  {(() => {
-                    const conflictingCat = categories.find(
-                      (c) => c.id !== editingCategory.id && c.is_featured_home && c.home_order === editHomeOrder
-                    );
-                    return conflictingCat ? (
-                      <p className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200/80 px-3 py-1.5 rounded-xl font-medium">
-                        A posição #{editHomeOrder} está com "{conflictingCat.name}". Ao salvar, as posições serão trocadas automaticamente.
-                      </p>
-                    ) : null;
-                  })()}
-                </>
+                </div>
               )}
             </div>
 
@@ -1484,7 +1467,7 @@ export default function CategoryManager() {
               <button
                 type="button"
                 onClick={handleSaveModalEdit}
-                disabled={isSubmitting || isUploadingEditImage || !editName.trim()}
+                disabled={isSubmitting || !editName.trim()}
                 className="px-6 py-2.5 bg-gold-default hover:bg-gold-dark text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer shadow-sm"
               >
                 {isSubmitting ? (
