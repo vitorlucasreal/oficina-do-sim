@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Package, Plus, LogOut, ArrowLeft, Users, Tags } from "lucide-react";
+import { Package, Plus, LogOut, ArrowLeft, Users, Tags, FileText } from "lucide-react";
 import ProductList from "./ProductList";
 import ProductForm from "./ProductForm";
 import UserList from "./UserList";
 import CategoryManager from "./CategoryManager";
+import QuotesManager from "./QuotesManager";
 import { AdminProduct } from "./types";
 import { useAuth } from "../../hooks/useAuth";
 
@@ -12,7 +13,7 @@ interface AdminPanelProps {
 }
 
 export default function AdminPanel({ onClose }: AdminPanelProps) {
-  const [activeTab, setActiveTab] = useState<"list" | "create" | "edit" | "categories" | "users">("list");
+  const [activeTab, setActiveTab] = useState<"list" | "create" | "edit" | "categories" | "users" | "quotes">("list");
   const [editingProduct, setEditingProduct] = useState<AdminProduct | null>(null);
   const { profile } = useAuth();
 
@@ -55,6 +56,15 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
           >
             <Package size={16} className="sm:w-[18px] sm:h-[18px]" /> <span>Produtos</span>
           </button>
+
+          <button
+            onClick={() => { setActiveTab("quotes"); setEditingProduct(null); }}
+            className={`flex-shrink-0 md:w-full flex items-center justify-center md:justify-start gap-2 sm:gap-3 px-3 py-2 sm:px-4 sm:py-3 rounded-xl transition-colors whitespace-nowrap text-xs sm:text-sm cursor-pointer ${
+              activeTab === "quotes" ? "bg-pink-light text-charcoal font-bold" : "text-charcoal/70 hover:bg-offwhite"
+            }`}
+          >
+            <FileText size={16} className="sm:w-[18px] sm:h-[18px]" /> <span>Orçamentos</span>
+          </button>
           
           <button
             onClick={() => { setActiveTab("categories"); setEditingProduct(null); }}
@@ -94,6 +104,7 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
           {activeTab === "edit" && editingProduct && (
             <ProductForm mode="edit" product={editingProduct} onCancel={() => setActiveTab("list")} />
           )}
+          {activeTab === "quotes" && <QuotesManager />}
           {activeTab === "categories" && <CategoryManager />}
           {activeTab === "users" && <UserList />}
         </div>

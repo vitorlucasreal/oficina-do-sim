@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { X, Heart, Star, Sparkles, Check, ShoppingBag, HelpCircle } from "lucide-react";
+import { X, Heart, Star, Sparkles, Check, ShoppingBag, HelpCircle, Maximize2, ZoomIn } from "lucide-react";
 import { Product, Customizations } from "../types";
 import { trackViewItem } from "../lib/analytics";
+import ProductLightbox from "./ProductLightbox";
 
 interface ProductModalProps {
   product: Product | null;
@@ -23,6 +24,7 @@ export default function ProductModal({
   const [quantity, setQuantity] = useState(1);
   const [custObs, setCustObs] = useState("");
   const [activeImage, setActiveImage] = useState(product?.image || "");
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
   // Lista unificada e deduplicada da imagem principal e imagens secundárias reais do produto
   const allImages = (function getImages() {
@@ -111,14 +113,27 @@ export default function ProductModal({
           {/* Left panel: Product visual galleries */}
           <div className="p-4 sm:p-6 md:p-8 space-y-3.5 sm:space-y-4 bg-offwhite border-b md:border-b-0 md:border-r border-pink-default/15 flex flex-col justify-between">
             <div className="space-y-3">
-              {/* Main Image Frame with aspect-square */}
-              <div className="relative aspect-square rounded-2xl overflow-hidden border border-pink-default/10 bg-white group">
+              {/* Main Image Frame with aspect-square and object-contain */}
+              <div className="relative aspect-square rounded-2xl overflow-hidden border border-pink-default/15 bg-[#fcfbf9] group flex items-center justify-center p-2.5">
                 <img
                   src={activeImage || product.image}
                   alt={product.name}
                   referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover transition-all duration-300"
+                  onClick={() => setIsLightboxOpen(true)}
+                  className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.02] cursor-zoom-in"
                 />
+
+                {/* Botão de Ampliar / Zoom */}
+                <button
+                  type="button"
+                  onClick={() => setIsLightboxOpen(true)}
+                  className="absolute bottom-2.5 right-2.5 px-2.5 py-1.5 rounded-full bg-white/95 hover:bg-white text-charcoal/80 hover:text-gold-dark text-[11px] font-semibold shadow-sm flex items-center gap-1.5 transition-all opacity-90 sm:opacity-0 group-hover:opacity-100 cursor-pointer border border-pink-default/20 backdrop-blur-xs"
+                  title="Ampliar foto em detalhes"
+                  aria-label="Ampliar foto"
+                >
+                  <Maximize2 size={13} />
+                  <span>Ampliar</span>
+                </button>
 
                 {/* Controles de Navegação Anterior/Próxima quando houver mais de uma imagem */}
                 {allImages.length > 1 && (
@@ -127,7 +142,7 @@ export default function ProductModal({
                       type="button"
                       onClick={handlePrevImage}
                       aria-label="Imagem anterior"
-                      className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 hover:bg-white text-charcoal shadow-sm flex items-center justify-center opacity-80 sm:opacity-0 group-hover:opacity-100 transition-opacity focus:outline-none cursor-pointer"
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-charcoal shadow-sm flex items-center justify-center opacity-85 sm:opacity-0 group-hover:opacity-100 transition-opacity focus:outline-none cursor-pointer border border-pink-default/20"
                     >
                       &#8249;
                     </button>
@@ -135,7 +150,7 @@ export default function ProductModal({
                       type="button"
                       onClick={handleNextImage}
                       aria-label="Próxima imagem"
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 hover:bg-white text-charcoal shadow-sm flex items-center justify-center opacity-80 sm:opacity-0 group-hover:opacity-100 transition-opacity focus:outline-none cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-charcoal shadow-sm flex items-center justify-center opacity-85 sm:opacity-0 group-hover:opacity-100 transition-opacity focus:outline-none cursor-pointer border border-pink-default/20"
                     >
                       &#8250;
                     </button>
@@ -294,6 +309,16 @@ export default function ProductModal({
           </div>
         </motion.div>
       </div>
+
+      {/* Lightbox / Zoom Modal com controles responsivos */}
+      <ProductLightbox
+        isOpen={isLightboxOpen}
+        onClose={() => setIsLightboxOpen(false)}
+        images={allImages.length > 0 ? allImages : [product.image]}
+        activeImage={activeImage || product.image}
+        onSelectImage={setActiveImage}
+        productName={product.name}
+      />
     </AnimatePresence>
   );
 }

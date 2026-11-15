@@ -6,6 +6,7 @@ import { useAuth } from "../hooks/useAuth";
 import { supabase } from "../lib/supabase";
 import { trackViewCart, trackBeginCheckout, trackOrderCreated } from "../lib/analytics";
 import { useEffect } from "react";
+import { registerQuote } from "../services/quoteService";
 
 interface CartProps {
   isOpen: boolean;
@@ -45,7 +46,7 @@ export default function Cart({
   const { user } = useAuth();
   const [isProcessing, setIsProcessing] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
-
+  const [attemptKey, setAttemptKey] = useState<string>(() => crypto.randomUUID());
 
   const totalCartPrice = cart.reduce((acc, curr) => {
     const price = curr.product.isPromo ? (curr.product.promoPrice ?? curr.product.price) : curr.product.price;
@@ -64,6 +65,7 @@ export default function Cart({
   const remainingForFreeShipping = freeShippingLimit - totalCartPrice;
 
   const handleCheckout = async () => {
+    // 1. Validar autenticação e dados obrigatórios do cliente
     if (!user) {
       onClose();
       onOpenAuth();
@@ -81,65 +83,76 @@ export default function Cart({
     setCheckoutError(null);
 
     try {
-      const idempotencyKey = crypto.randomUUID();
-      const { data, error } = await supabase.rpc('checkout_cart_to_order', {
-        p_idempotency_key: idempotencyKey
+      // 2. Criar o registro no Supabase com chave de tentativa única (impede duplicatas em cliques repetidos)
+      const result = await registerQuote({
+        cart,
+        profile,
+        userEmail: user?.email,
+        userId: user?.id,
+        idempotencyKey: attemptKey,
       });
 
-      if (error) {
-        throw error;
+      // Se houver erro ao salvar: NÃO abre o WhatsApp automaticamente, avisa o cliente e oferece tentar novamente
+      if (!result.success || !result.quote) {
+        setCheckoutError(result.error || "Não foi possível registrar o orçamento. Verifique sua conexão e tente novamente.");
+        return;
       }
 
-      if (data && data.success) {
-        const displayId = data.display_id;
-        const total = data.total_amount;
-        
-        trackOrderCreated(data.order_id, total);
+      // 3. Confirmar que o registro foi salvo
+      const savedQuote = result.quote;
+      const displayId = savedQuote.quoteNumber;
+      const total = savedQuote.total;
 
-        let orderText = `Olá! Gostaria de finalizar meu pedido na Oficina do Sim.\n\n`;
-        orderText += `Pedido: #${displayId}\n`;
-        orderText += `Cliente: ${profile?.name || user.email}\n\n`;
-        orderText += `Produtos:\n`;
-        
-        cart.forEach(item => {
-          orderText += `• ${item.product.name} — ${item.quantity} ${item.quantity > 1 ? 'unidades' : 'unidade'}\n`;
-          if (item.customizations) {
-             orderText += `  Personalização: `;
-             const custs = [];
-             if (item.customizations.name) custs.push(item.customizations.name);
-             if (item.customizations.date) custs.push(item.customizations.date);
-             if (item.customizations.message) custs.push(`"${item.customizations.message}"`);
-             if (item.customizations.color) custs.push(`Cor: ${item.customizations.color}`);
-             if (item.customizations.observations) custs.push(`Obs: ${item.customizations.observations}`);
-             orderText += custs.join(' | ') + `\n`;
-          }
-          const price = item.product.isPromo ? (item.product.promoPrice ?? item.product.price) : item.product.price;
-          orderText += `  Valor unitário: R$ ${price.toFixed(2)}\n\n`;
-        });
-        
-        orderText += `Total: R$ ${total.toFixed(2)}\n\n`;
-        
-        orderText += `Endereço de entrega:\n`;
-        orderText += `Rua: ${profile.street}\n`;
-        orderText += `Número: ${profile.house_number}\n`;
-        if (profile.complement) orderText += `Complemento: ${profile.complement}\n`;
-        orderText += `Bairro: ${profile.neighborhood}\n`;
-        orderText += `Cidade: ${profile.city}\n`;
-        orderText += `Estado: ${profile.state}\n`;
-        orderText += `CEP: ${profile.cep}\n`;
-        if (profile.reference) orderText += `Referência: ${profile.reference}\n\n`;
-        
-        orderText += `Gostaria de confirmar meu orçamento/pedido.`;
+      trackOrderCreated(savedQuote.id, total);
 
-        const encodedText = encodeURIComponent(orderText);
-        window.open(`https://wa.me/5514997383526?text=${encodedText}`, "_blank");
-        
-        onClearCart();
-      } else {
-        throw new Error("Resposta inválida da finalização do pedido.");
+      // 4. Montar a mensagem comercial padrão incluindo o identificador do orçamento registrado
+      let orderText = `Olá! Gostaria de finalizar meu pedido na Oficina do Sim.\n\n`;
+      orderText += `Orçamento: #${displayId}\n`;
+      orderText += `Cliente: ${savedQuote.customerName || profile?.name || user.email}\n\n`;
+      orderText += `Produtos:\n`;
+
+      savedQuote.items.forEach((item) => {
+        orderText += `• ${item.productName} — ${item.quantity} ${item.quantity > 1 ? "unidades" : "unidade"}\n`;
+        if (item.customizations) {
+          orderText += `  Personalização: `;
+          const custs = [];
+          if (item.customizations.name) custs.push(item.customizations.name);
+          if (item.customizations.date) custs.push(item.customizations.date);
+          if (item.customizations.message) custs.push(`"${item.customizations.message}"`);
+          if (item.customizations.color) custs.push(`Cor: ${item.customizations.color}`);
+          if (item.customizations.observations) custs.push(`Obs: ${item.customizations.observations}`);
+          orderText += custs.join(" | ") + `\n`;
+        }
+        orderText += `  Valor unitário: R$ ${item.unitPrice.toFixed(2)}\n\n`;
+      });
+
+      orderText += `Total: R$ ${total.toFixed(2)}\n\n`;
+
+      orderText += `Endereço de entrega:\n`;
+      orderText += `Rua: ${savedQuote.shippingAddress.street}\n`;
+      orderText += `Número: ${savedQuote.shippingAddress.houseNumber}\n`;
+      if (savedQuote.shippingAddress.complement) {
+        orderText += `Complemento: ${savedQuote.shippingAddress.complement}\n`;
       }
+      orderText += `Bairro: ${savedQuote.shippingAddress.neighborhood}\n`;
+      orderText += `Cidade: ${savedQuote.shippingAddress.city}\n`;
+      orderText += `Estado: ${savedQuote.shippingAddress.state}\n`;
+      orderText += `CEP: ${savedQuote.shippingAddress.cep}\n`;
+      if (savedQuote.shippingAddress.reference) {
+        orderText += `Referência: ${savedQuote.shippingAddress.reference}\n\n`;
+      }
+
+      orderText += `Gostaria de confirmar meu orçamento/pedido.`;
+
+      const encodedText = encodeURIComponent(orderText);
+      window.open(`https://wa.me/5514997383526?text=${encodedText}`, "_blank");
+
+      // Gerar nova chave de tentativa para o próximo orçamento e limpar sacola
+      setAttemptKey(crypto.randomUUID());
+      onClearCart();
+      onClose();
     } catch (err: any) {
-      console.error(err);
+      console.error("Erro no processamento do orçamento:", err);
       setCheckoutError("Houve um erro ao processar seu pedido. Tente novamente.");
     } finally {
       setIsProcessing(false);
@@ -463,8 +476,16 @@ export default function Cart({
 
                 <div className="space-y-2.5 sm:space-y-3">
                   {checkoutError && (
-                    <div className="text-red-500 text-xs text-center font-semibold">
-                      {checkoutError}
+                    <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs text-center space-y-1.5 animate-in fade-in">
+                      <p className="font-semibold">{checkoutError}</p>
+                      <button
+                        type="button"
+                        onClick={handleCheckout}
+                        disabled={isProcessing}
+                        className="inline-flex items-center gap-1.5 text-xs text-red-700 hover:text-red-900 font-bold underline cursor-pointer"
+                      >
+                        Tentar registrar novamente
+                      </button>
                     </div>
                   )}
                   <button

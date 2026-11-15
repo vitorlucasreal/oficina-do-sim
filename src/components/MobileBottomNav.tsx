@@ -66,12 +66,8 @@ export default function MobileBottomNav({
   const handleNavigateSection = (target: "quem-somos" | "contato") => {
     setIsAccountDrawerOpen(false);
     if (target === "quem-somos") {
-      if (currentView !== "home") {
-        setView("home");
-      }
-      setTimeout(() => {
-        document.getElementById("quem-somos")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 200);
+      setView("quem-somos");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (target === "contato") {
       const el = document.getElementById("contato") || document.querySelector("footer");
       if (el) {

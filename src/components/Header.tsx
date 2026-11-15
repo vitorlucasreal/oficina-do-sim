@@ -85,39 +85,39 @@ export default function Header({
     }
 
     const triggerScroll = (id: string) => {
-      if (currentView === view) {
-        document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-        return;
-      }
-      
       let attempts = 0;
       const checkAndScroll = () => {
         const el = document.getElementById(id);
         if (el) {
-          el.scrollIntoView({ behavior: "smooth", block: "start" });
+          const yOffset = -90;
+          const y = el.getBoundingClientRect().top + window.pageYOffset + yOffset;
+          window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
         } else if (attempts < 15) {
           attempts++;
           setTimeout(checkAndScroll, 100);
         }
       };
-      setTimeout(checkAndScroll, 300);
+      setTimeout(checkAndScroll, currentView === view ? 50 : 250);
     };
 
     if (view === "quem-somos") {
-      triggerScroll("quem-somos");
+      setView("quem-somos");
+      setIsMobileMenuOpen(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
     } else if (view === "shop") {
-      triggerScroll("shop");
+      setView("shop");
+      setIsMobileMenuOpen(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
     }
 
     setView(view);
     setIsMobileMenuOpen(false);
-
-    if (view !== "quem-somos" && view !== "shop") {
-      window.scrollTo({
-        top: 0,
-        behavior: "smooth",
-      });
-    }
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
   };
 
   return (
@@ -341,41 +341,85 @@ export default function Header({
 
         {/* =========================================================
             MOBILE LAYOUT (Clean Header + Prominent Brand + Horizontal Search)
-            Removed hamburger and search icons from top header
+            Enhanced presence for the brand logo & keyboard blur on search
         ========================================================== */}
-        <div className="lg:hidden flex flex-col items-center w-full px-3 pt-3 pb-2 relative z-20">
-          {/* Logo centralizado com presença e elegância */}
+        <div className="lg:hidden flex flex-col items-center w-full px-4 pt-3.5 pb-2.5 relative z-20">
+          {/* Logo centralizado com presença, proporção e elegância */}
           <div className="flex flex-col items-center justify-center w-full">
             <button
               onClick={() => handleNavClick("home")}
-              className="flex flex-col items-center justify-center focus:outline-none cursor-pointer max-w-full"
+              className="flex flex-col items-center justify-center focus:outline-none cursor-pointer max-w-full group"
               aria-label="Ir para a página inicial da Oficina do Sim"
             >
               <img
                 src="/images/logo_oficina_sim_1786290754245.jpeg"
                 alt="Oficina do Sim"
-                className="h-16 sm:h-20 w-auto max-w-[260px] min-[360px]:max-w-[290px] min-[400px]:max-w-[320px] object-contain rounded-md transition-all drop-shadow-2xs"
+                className="h-20 sm:h-24 min-[400px]:h-[86px] w-auto max-w-[280px] min-[360px]:max-w-[320px] min-[400px]:max-w-[360px] object-contain rounded-lg transition-transform duration-300 drop-shadow-xs group-hover:scale-[1.01]"
               />
             </button>
-            <span className="text-[11px] sm:text-xs text-gold-dark font-medium leading-tight mt-1 text-center">
+            <span className="text-[12px] sm:text-[13px] text-gold-dark font-medium font-serif italic leading-tight mt-1.5 text-center tracking-wide">
               Tudo o que você precisa para seu grande dia
             </span>
+
+            {/* Ornamento dourado sutil */}
+            <div className="flex items-center justify-center gap-2.5 my-1.5 opacity-80">
+              <div className="h-[1px] w-12 bg-gold-default/60"></div>
+              <div className="w-1.5 h-1.5 rotate-45 bg-gold-dark/70"></div>
+              <div className="h-[1px] w-12 bg-gold-default/60"></div>
+            </div>
           </div>
 
-          {/* Campo de busca horizontal acessível e destacado logo abaixo do cabeçalho */}
-          <div className="w-full max-w-lg mx-auto pt-2.5 pb-1">
-            <div className="relative flex items-center bg-white border border-pink-default/35 focus-within:border-gold-default/80 focus-within:ring-2 focus-within:ring-gold-default/20 rounded-full px-3.5 py-2 shadow-2xs transition-all">
-              <Search size={16} className="text-charcoal/45 shrink-0 mr-2.5" />
+          {/* Campo de busca horizontal acessível e destacado com fechamento de teclado mobile */}
+          <div className="w-full max-w-md mx-auto pt-1 pb-0.5">
+            <div className="relative flex items-center bg-white border border-pink-default/35 focus-within:border-gold-default/80 focus-within:ring-2 focus-within:ring-gold-default/20 rounded-full px-3.5 py-2 shadow-xs transition-all">
+              <button
+                type="button"
+                onClick={() => {
+                  mobileSearchInputRef.current?.blur();
+                  if (currentView !== "shop") {
+                    setView("shop");
+                  }
+                  setTimeout(() => {
+                    const shopEl = document.getElementById("shop");
+                    if (shopEl) {
+                      const yOffset = -90;
+                      const y = shopEl.getBoundingClientRect().top + window.pageYOffset + yOffset;
+                      window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+                    }
+                  }, 120);
+                }}
+                className="text-charcoal/50 hover:text-gold-dark p-0.5 mr-2 shrink-0 cursor-pointer focus:outline-none"
+                aria-label="Confirmar pesquisa"
+              >
+                <Search size={16} />
+              </button>
+
               <input
                 ref={mobileSearchInputRef}
                 id="mobile-header-search-input"
                 type="text"
-                placeholder="Buscar lembrancinhas, kits, produtos..."
+                placeholder="Buscar lembrancinhas, kits, velas..."
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
                   if (currentView !== "shop") {
                     setView("shop");
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.currentTarget.blur();
+                    if (currentView !== "shop") {
+                      setView("shop");
+                    }
+                    setTimeout(() => {
+                      const shopEl = document.getElementById("shop");
+                      if (shopEl) {
+                        const yOffset = -90;
+                        const y = shopEl.getBoundingClientRect().top + window.pageYOffset + yOffset;
+                        window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+                      }
+                    }, 120);
                   }
                 }}
                 onFocus={() => {
@@ -385,6 +429,7 @@ export default function Header({
                 }}
                 className="w-full text-xs text-charcoal bg-transparent border-none outline-none placeholder-charcoal/50"
               />
+
               {searchQuery && (
                 <button
                   type="button"

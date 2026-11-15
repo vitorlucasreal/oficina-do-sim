@@ -11,6 +11,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Check,
+  Eye,
 } from "lucide-react";
 import { useEffect, useRef, useState, FormEvent } from "react";
 import { supabase } from "../../lib/supabase";
@@ -40,6 +41,7 @@ export default function ProductForm({
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [previewModalImage, setPreviewModalImage] = useState<string | null>(null);
 
   const mainImageInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -944,14 +946,26 @@ export default function ProductForm({
                   <img
                     src={mainImagePreview}
                     alt="Preview da imagem principal"
-                    className="w-full h-56 object-cover rounded-xl border border-pink-default/20 bg-white"
+                    onClick={() => setPreviewModalImage(mainImagePreview)}
+                    className="w-full h-56 object-contain p-2 rounded-xl border border-pink-default/20 bg-[#faf8f5] cursor-pointer transition-all hover:border-gold-default/50"
+                    title="Clique para visualizar em tamanho real"
                   />
+
+                  {/* Botão de Visualização em Tamanho Real */}
+                  <button
+                    type="button"
+                    onClick={() => setPreviewModalImage(mainImagePreview)}
+                    className="absolute top-3 left-3 p-2 rounded-full bg-white text-charcoal/80 shadow-md hover:bg-gold-light/40 hover:text-gold-dark transition-colors cursor-pointer"
+                    title="Visualizar imagem completa"
+                  >
+                    <Eye size={16} />
+                  </button>
 
                   <button
                     type="button"
                     onClick={removeMainImage}
                     disabled={isSaving}
-                    className="absolute top-3 right-3 p-2 rounded-full bg-white text-red-500 shadow-md hover:bg-red-50 disabled:opacity-50"
+                    className="absolute top-3 right-3 p-2 rounded-full bg-white text-red-500 shadow-md hover:bg-red-50 disabled:opacity-50 cursor-pointer"
                     title="Remover imagem"
                   >
                     <Trash2 size={16} />
@@ -1020,14 +1034,25 @@ export default function ProductForm({
                     <img
                       src={url}
                       alt={`Imagem ${index + 1}`}
-                      className="w-full h-full object-cover rounded-xl border border-pink-default/20 bg-white"
+                      onClick={() => setPreviewModalImage(url)}
+                      className="w-full h-full object-contain p-1.5 rounded-xl border border-pink-default/20 bg-[#faf8f5] cursor-pointer transition-all hover:border-gold-default/50"
+                      title="Clique para visualizar em tamanho real"
                     />
+
+                    <button
+                      type="button"
+                      onClick={() => setPreviewModalImage(url)}
+                      className="absolute bottom-2 left-2 p-1.5 rounded-full bg-white/90 text-charcoal/70 shadow-md hover:bg-gold-light/40 hover:text-gold-dark opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                      title="Visualizar em tamanho real"
+                    >
+                      <Eye size={13} />
+                    </button>
 
                     <button
                       type="button"
                       onClick={() => removeGalleryUrl(index)}
                       disabled={isSaving}
-                      className="absolute top-2 right-2 p-1.5 rounded-full bg-white text-red-500 shadow-md hover:bg-red-50 disabled:opacity-50"
+                      className="absolute top-2 right-2 p-1.5 rounded-full bg-white text-red-500 shadow-md hover:bg-red-50 disabled:opacity-50 cursor-pointer"
                       title="Remover imagem"
                     >
                       <Trash2 size={14} />
@@ -1043,14 +1068,25 @@ export default function ProductForm({
                     <img
                       src={url}
                       alt={`Nova imagem ${index + 1}`}
-                      className="w-full h-full object-cover rounded-xl border border-gold-default/40 bg-white"
+                      onClick={() => setPreviewModalImage(url)}
+                      className="w-full h-full object-contain p-1.5 rounded-xl border border-gold-default/40 bg-[#faf8f5] cursor-pointer transition-all"
+                      title="Clique para visualizar em tamanho real"
                     />
+
+                    <button
+                      type="button"
+                      onClick={() => setPreviewModalImage(url)}
+                      className="absolute bottom-2 left-2 p-1.5 rounded-full bg-white/90 text-charcoal/70 shadow-md hover:bg-gold-light/40 hover:text-gold-dark opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                      title="Visualizar em tamanho real"
+                    >
+                      <Eye size={13} />
+                    </button>
 
                     <button
                       type="button"
                       onClick={() => removeGalleryFile(index)}
                       disabled={isSaving}
-                      className="absolute top-2 right-2 p-1.5 rounded-full bg-white text-red-500 shadow-md hover:bg-red-50 disabled:opacity-50"
+                      className="absolute top-2 right-2 p-1.5 rounded-full bg-white text-red-500 shadow-md hover:bg-red-50 disabled:opacity-50 cursor-pointer"
                       title="Remover imagem"
                     >
                       <Trash2 size={14} />
@@ -1199,6 +1235,45 @@ export default function ProductForm({
           </button>
         </div>
       </form>
+
+      {/* Modal de Pré-visualização em Tamanho Real */}
+      {previewModalImage && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-charcoal/90 backdrop-blur-xs animate-in fade-in duration-150"
+          onClick={() => setPreviewModalImage(null)}
+        >
+          <div
+            className="relative max-w-4xl max-h-[92vh] bg-white rounded-3xl p-4 sm:p-6 shadow-2xl flex flex-col items-center border border-pink-default/20"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setPreviewModalImage(null)}
+              className="absolute top-4 right-4 p-2 rounded-full bg-offwhite hover:bg-pink-light/50 text-charcoal/70 hover:text-charcoal transition-colors cursor-pointer"
+              title="Fechar visualização"
+            >
+              <X size={20} />
+            </button>
+
+            <div className="w-full text-center pb-3 border-b border-pink-default/15 mb-3">
+              <span className="font-serif text-base font-bold text-charcoal">
+                Visualização em Enquadramento Completo
+              </span>
+              <p className="text-[11px] text-charcoal/60">
+                A foto é exibida integralmente sem cortes (object-contain)
+              </p>
+            </div>
+
+            <div className="relative max-h-[75vh] w-full flex items-center justify-center bg-[#faf8f5] rounded-2xl p-3 border border-pink-default/10 overflow-hidden">
+              <img
+                src={previewModalImage}
+                alt="Visualização completa"
+                className="max-h-[70vh] max-w-full object-contain rounded-xl"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

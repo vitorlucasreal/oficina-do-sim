@@ -9,12 +9,15 @@ import {
   ShieldCheck,
   Heart,
 } from "lucide-react";
+import ReturnsModal from "./ReturnsModal";
 
 interface FooterProps {
   setView: (view: string) => void;
 }
 
 export default function Footer({ setView }: FooterProps) {
+  const [isReturnsModalOpen, setIsReturnsModalOpen] = useState(false);
+
   const handleNav = (view: string) => {
     setView(view);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -229,12 +232,13 @@ export default function Footer({ setView }: FooterProps) {
 
             <ul className="space-y-2 text-sm text-gray-300 mb-6">
               <li>
-                <a
-                  href="#trocas"
-                  className="hover:text-gold-default transition-colors"
+                <button
+                  type="button"
+                  onClick={() => setIsReturnsModalOpen(true)}
+                  className="hover:text-gold-default transition-colors text-left cursor-pointer focus:outline-none"
                 >
-                  Trocas & Devoluções
-                </a>
+                  Trocas &amp; Devoluções
+                </button>
               </li>
 
               <li>
@@ -298,6 +302,11 @@ export default function Footer({ setView }: FooterProps) {
         </div>
 
       </div>
+
+      <ReturnsModal
+        isOpen={isReturnsModalOpen}
+        onClose={() => setIsReturnsModalOpen(false)}
+      />
     </footer>
   );
 }

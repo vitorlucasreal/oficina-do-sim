@@ -164,3 +164,65 @@ export interface OrderEvent {
   created_at: string;
 }
 
+// ==========================================
+// MÓDULO DE ORÇAMENTOS (QUOTES)
+// ==========================================
+
+export type QuoteStatus =
+  | "Aguardando confirmação"
+  | "Confirmado"
+  | "Em produção"
+  | "Concluído"
+  | "Não convertido"
+  | "Cancelado";
+
+export interface QuoteItemSnapshot {
+  productId: string;
+  productName: string;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  customizations?: Customizations | null;
+  observations?: string | null;
+  image?: string;
+}
+
+export interface QuoteShippingAddress {
+  street: string;
+  houseNumber: string;
+  complement?: string | null;
+  neighborhood: string;
+  city: string;
+  state: string;
+  cep: string;
+  reference?: string | null;
+}
+
+export interface QuoteStatusHistoryEntry {
+  status: QuoteStatus;
+  changedAt: string;
+  changedBy?: string | null;
+  notes?: string | null;
+}
+
+export interface Quote {
+  id: string;
+  quoteNumber: string;
+  idempotencyKey?: string;
+  userId?: string | null;
+  customerName: string;
+  customerPhone: string;
+  customerEmail?: string | null;
+  shippingAddress: QuoteShippingAddress;
+  items: QuoteItemSnapshot[];
+  subtotal: number;
+  discount: number;
+  shippingCost: number;
+  total: number;
+  status: QuoteStatus;
+  statusHistory: QuoteStatusHistoryEntry[];
+  notes?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+

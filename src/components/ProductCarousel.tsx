@@ -136,22 +136,8 @@ export default function ProductCarousel({
           <Heart size={13} className={isWish ? "fill-red-500 text-red-500" : ""} />
         </button>
 
-        {/* Badges */}
-        <div className="absolute top-2.5 left-2.5 sm:top-3.5 sm:left-3.5 z-10 flex flex-col gap-1">
-          {p.isBestSeller && (
-            <span className="bg-gold-default/95 backdrop-blur-md text-white text-[8px] sm:text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full shadow-xs border border-gold-dark/20 whitespace-nowrap">
-              Mais Vendido
-            </span>
-          )}
-          {p.customizable && (
-            <span className="bg-white/95 backdrop-blur-md text-charcoal text-[8px] sm:text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full shadow-xs border border-pink-default/30 whitespace-nowrap">
-              Personalizável
-            </span>
-          )}
-        </div>
-
-        {/* Proportional Image: Square container with object-cover prevents distortion */}
-        <div className="aspect-square overflow-hidden bg-pink-light/30 relative">
+        {/* 1. Proportional Image: Clean photo without badges overlaying */}
+        <div className="aspect-square overflow-hidden bg-offwhite/50 relative border-b border-pink-default/10">
           <img
             src={p.image}
             alt={p.name}
@@ -161,22 +147,45 @@ export default function ProductCarousel({
           <div className="absolute inset-0 bg-charcoal/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
         </div>
 
-        {/* Content */}
-        <div className="p-3 sm:p-4 text-left flex flex-col flex-1 gap-2.5 bg-gradient-to-b from-white to-offwhite/50">
-          <div className="space-y-1">
-            <h4 className="font-sans text-[13px] sm:text-[15px] font-semibold text-charcoal group-hover:text-gold-dark transition-colors line-clamp-2 leading-tight">
+        {/* Card Content in strict order: 2) Name, 3) Badges, 4) Rating, 5) Ver Detalhes */}
+        <div className="p-3 sm:p-4 text-left flex flex-col flex-1 justify-between bg-gradient-to-b from-white to-offwhite/50">
+          <div className="space-y-1.5">
+            {/* 2. Product Name */}
+            <h4 className="font-sans text-[13px] sm:text-[14px] font-semibold text-charcoal group-hover:text-gold-dark transition-colors line-clamp-2 leading-snug min-h-[2.4rem]">
               {p.name}
             </h4>
-            
-            {p.rating > 0 && (
-              <div className="flex items-center gap-1 text-gold-default">
-                <Star size={11} className="fill-current" />
-                <span className="text-[11px] sm:text-[12px] font-medium text-charcoal/80 font-sans">{p.rating.toFixed(1)}</span>
-              </div>
-            )}
+
+            {/* 3. Badges Row below Name */}
+            <div className="flex flex-wrap items-center gap-1 min-h-[20px]">
+              {p.isBestSeller && (
+                <span className="inline-flex items-center bg-gold-light/60 text-gold-dark text-[8px] sm:text-[8.5px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border border-gold-default/30 whitespace-nowrap">
+                  Mais Vendido
+                </span>
+              )}
+              {p.customizable && (
+                <span className="inline-flex items-center bg-pink-light/70 text-charcoal/80 text-[8px] sm:text-[8.5px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border border-pink-default/25 whitespace-nowrap">
+                  Personalizável
+                </span>
+              )}
+            </div>
+
+            {/* 4. Rating */}
+            <div className="flex items-center gap-1 text-gold-default min-h-[16px]">
+              {p.rating > 0 ? (
+                <>
+                  <Star size={11} className="fill-current" />
+                  <span className="text-[11px] sm:text-[12px] font-medium text-charcoal/80 font-sans">
+                    {p.rating.toFixed(1)}
+                  </span>
+                </>
+              ) : (
+                <span className="text-[10px] text-charcoal/50 italic">Novidade</span>
+              )}
+            </div>
           </div>
 
-          <div className="pt-2 border-t border-pink-default/15 flex items-center justify-between mt-auto">
+          {/* 5. Ver Detalhes */}
+          <div className="pt-2 border-t border-pink-default/15 flex items-center justify-between mt-2.5">
             <span className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-gold-dark group-hover:text-gold-default border-b border-transparent group-hover:border-gold-default pb-0.5 transition-all font-sans whitespace-nowrap">
               Ver Detalhes
             </span>

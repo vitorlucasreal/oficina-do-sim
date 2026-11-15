@@ -31,8 +31,10 @@ import ProductCarousel from "./components/ProductCarousel";
 import AuthModal from "./components/AuthModal";
 import AdminPanel from "./components/admin/AdminPanel";
 import MyAccount from "./pages/MyAccount";
+import AboutUs from "./pages/AboutUs";
 import MobileBottomNav from "./components/MobileBottomNav";
 import CategoryIllustration from "./components/CategoryIllustration";
+import { pathToView, viewToPath } from "./utils/router";
 
 // Hooks
 import { useAuth } from "./hooks/useAuth";
@@ -61,7 +63,46 @@ export default function App() {
   const { session, user, profile, signOut } = useAuth();
   const { products, loading: productsLoading, error: productsError } = useProducts();
   const { activeCategories, featuredHomeCategories, refetch: refetchCategories } = useCategories();
-  const [currentView, setView] = useState<string>("home");
+  const [currentView, setCurrentView] = useState<string>(() => pathToView(window.location.pathname));
+
+  const setView = (targetView: string, replace = false) => {
+    const targetPath = viewToPath(targetView);
+    if (window.location.pathname !== targetPath) {
+      if (replace) {
+        window.history.replaceState({ view: targetView }, "", targetPath);
+      } else {
+        window.history.pushState({ view: targetView }, "", targetPath);
+      }
+    }
+    setCurrentView(targetView);
+  };
+
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      const stateView = event.state?.view;
+      const detectedView = stateView || pathToView(window.location.pathname);
+      setCurrentView(detectedView);
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  useEffect(() => {
+    const initialView = pathToView(window.location.pathname);
+    window.history.replaceState({ view: initialView }, "", viewToPath(initialView));
+  }, []);
+
+  useEffect(() => {
+    if (currentView === "quem-somos") {
+      document.title = "Quem Somos — Oficina do Sim | Papelaria Fina e Lembranças de Casamento";
+    } else if (currentView === "shop") {
+      document.title = "Loja — Oficina do Sim | Catálogo Completo";
+    } else {
+      document.title = "Oficina do Sim | Casamento & Papelaria Personalizada";
+    }
+  }, [currentView]);
+
   const [selectedShopCategory, setSelectedShopCategory] = useState<string>("all");
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [authView, setAuthView] = useState<"login" | "signup" | "recovery" | "update_password">("login");
@@ -420,11 +461,12 @@ export default function App() {
                       onClick={() => {
                         setSelectedShopCategory("all");
                         setView("shop");
+                        window.scrollTo({ top: 0, behavior: "smooth" });
                       }}
                       className="inline-flex items-center gap-2 text-xs uppercase tracking-widest font-bold text-gold-dark hover:text-gold-default transition-colors focus:outline-none cursor-pointer py-2 px-3"
                     >
                       <span>
-                        Ver todas as {activeCategories.length > 0 ? activeCategories.length : 10} categorias
+                        Veja todos os nossos produtos
                       </span>
                       <ArrowRight size={14} />
                     </button>
@@ -457,7 +499,7 @@ export default function App() {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 lg:gap-8">
+                  <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 lg:gap-8 items-stretch">
                     {productsLoading ? (
                       Array(4).fill(0).map((_, idx) => (
                         <div key={idx} className="bg-white rounded-2xl sm:rounded-3xl border border-pink-default/20 overflow-hidden shadow-xs animate-pulse flex flex-col h-[320px] sm:h-[380px]">
@@ -484,7 +526,7 @@ export default function App() {
                         return (
                           <div
                             key={p.id}
-                            className="bg-white rounded-2xl sm:rounded-3xl border border-pink-default/20 overflow-hidden relative group hover:border-gold-default/40 transition-all duration-300 shadow-xs flex flex-col justify-between"
+                            className="bg-white rounded-2xl sm:rounded-3xl border border-pink-default/20 overflow-hidden relative group hover:border-gold-default/40 transition-all duration-300 shadow-xs hover:shadow-md flex flex-col justify-between h-full"
                           >
                             {/* Heart toggle */}
                             <button
@@ -495,7 +537,8 @@ export default function App() {
                               <Heart size={13} className={isWish ? "fill-red-500 text-red-500" : ""} />
                             </button>
 
-                            <div className="aspect-square overflow-hidden bg-pink-light relative">
+                            {/* 1. Full Photo (Clean, no badges overlaying) */}
+                            <div className="aspect-square overflow-hidden bg-offwhite/50 relative border-b border-pink-default/10">
                               <img
                                 src={p.image}
                                 alt={p.name}
@@ -503,7 +546,7 @@ export default function App() {
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                               />
                               {/* Overlay details */}
-                              <div className="absolute inset-0 bg-charcoal/25 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                              <div className="absolute inset-0 bg-charcoal/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
                                 <button
                                   onClick={() => setSelectedProduct(p)}
                                   className="px-3 sm:px-5 py-2 sm:py-2.5 bg-white text-charcoal font-bold text-[10px] sm:text-xs uppercase tracking-wider rounded-xl shadow-lg hover:bg-gold-default hover:text-white transition-colors cursor-pointer"
@@ -513,41 +556,69 @@ export default function App() {
                               </div>
                             </div>
 
+                            {/* Content in strict order: 2. Name -> 3. Badges -> 4. Rating -> 5. Actions / Ver Detalhes */}
                             <div className="p-3 sm:p-5 text-left flex-1 flex flex-col justify-between">
-                              <div className="space-y-1 sm:space-y-2">
-                                <span className="text-[8.5px] sm:text-[9.5px] uppercase tracking-wider text-gold-dark font-semibold block truncate">
-                                  {p.category.replace("-", " ")}
-                                </span>
+                              <div className="space-y-1.5">
+                                {/* 2. Name */}
                                 <h4
                                   onClick={() => setSelectedProduct(p)}
-                                  className="font-serif text-xs sm:text-sm md:text-base font-bold text-charcoal hover:text-gold-default cursor-pointer truncate"
+                                  className="font-serif text-xs sm:text-sm md:text-base font-bold text-charcoal hover:text-gold-default cursor-pointer transition-colors leading-snug line-clamp-2 min-h-[2.4rem] sm:min-h-[2.7rem]"
+                                  title={p.name}
                                 >
                                   {p.name}
                                 </h4>
-                                <div className="flex items-center gap-1 text-gold-default">
+
+                                {/* 3. Badges Row below Name */}
+                                <div className="flex flex-wrap items-center gap-1.5 min-h-[22px]">
+                                  {p.isBestSeller && (
+                                    <span className="inline-flex items-center text-[8.5px] sm:text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gold-light/60 text-gold-dark border border-gold-default/30">
+                                      Mais Vendido
+                                    </span>
+                                  )}
+                                  {p.customizable && (
+                                    <span className="inline-flex items-center gap-1 text-[8.5px] sm:text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-pink-light/70 text-charcoal/80 border border-pink-default/25">
+                                      <Sparkles size={9} className="text-gold-dark" />
+                                      Personalizável
+                                    </span>
+                                  )}
+                                </div>
+
+                                {/* 4. Rating */}
+                                <div className="flex items-center gap-1 text-gold-default pt-0.5">
                                   <Star size={11} className="fill-current" />
                                   <span className="text-[10px] sm:text-[11px] font-semibold text-charcoal/75">{p.rating.toFixed(1)}</span>
                                 </div>
                               </div>
 
-                              <div className="pt-2.5 sm:pt-4 border-t border-pink-default/10 mt-2.5 sm:mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                <span className="font-serif text-sm sm:text-base md:text-lg font-bold text-gold-dark">
+                              {/* 5. Ver Detalhes & Comprar Row */}
+                              <div className="pt-2.5 sm:pt-4 border-t border-pink-default/10 mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <span className="font-serif text-sm sm:text-base md:text-lg font-bold text-gold-dark leading-none">
                                   R$ {p.price.toFixed(2)}
                                 </span>
-                                <button
-                                  onClick={() => {
-                                    if (p.customizable) {
-                                      setSelectedProduct(p);
-                                    } else {
-                                      handleAddToCart(p);
-                                    }
-                                  }}
-                                  className="w-full sm:w-auto px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-charcoal hover:bg-gold-default text-white font-bold text-[9.5px] sm:text-[10.5px] uppercase tracking-wider rounded-lg sm:rounded-xl transition-colors cursor-pointer flex items-center justify-center"
-                                >
-                                  Comprar
-                                </button>
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedProduct(p)}
+                                    className="text-[10.5px] sm:text-[11.5px] font-semibold text-gold-dark hover:text-gold-default underline uppercase tracking-wider cursor-pointer"
+                                  >
+                                    Ver detalhes
+                                  </button>
+                                  <button
+                                    onClick={() => {
+                                      if (p.customizable) {
+                                        setSelectedProduct(p);
+                                      } else {
+                                        handleAddToCart(p);
+                                      }
+                                    }}
+                                    className="w-full sm:w-auto px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-charcoal hover:bg-gold-default text-white font-bold text-[9.5px] sm:text-[10.5px] uppercase tracking-wider rounded-lg sm:rounded-xl transition-colors cursor-pointer flex items-center justify-center shrink-0"
+                                  >
+                                    Comprar
+                                  </button>
+                                </div>
                               </div>
                             </div>
+
                           </div>
                         );
                       })
@@ -610,8 +681,7 @@ export default function App() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
             >
-              <FoundersSection />
-              <WhyUs />
+              <AboutUs onNavigate={setView} />
             </motion.div>
           )}
 
@@ -629,6 +699,7 @@ export default function App() {
                 wishlist={wishlist}
                 toggleWishlist={handleToggleWishlist}
                 initialSearchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
                 initialCategory={selectedShopCategory}
                 onCategoryChange={setSelectedShopCategory}
               />
