@@ -20,7 +20,9 @@ export default function Footer({ setView }: FooterProps) {
 
   const handleNav = (view: string) => {
     setView(view);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (view !== "quem-somos" && view !== "shop") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   return (
@@ -286,6 +288,7 @@ export default function Footer({ setView }: FooterProps) {
           <p className="text-center sm:text-left">
             &copy; {new Date().getFullYear()} Oficina do Sim Ltda. Todos os
             direitos reservados.
+            <span className="block pt-1">CNPJ: 55.023.377/0001-58</span>
           </p>
 
           <p className="flex items-center gap-1">

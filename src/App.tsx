@@ -35,6 +35,7 @@ import AboutUs from "./pages/AboutUs";
 import MobileBottomNav from "./components/MobileBottomNav";
 import CategoryIllustration from "./components/CategoryIllustration";
 import { pathToView, viewToPath } from "./utils/router";
+import { scrollToSectionBelowHeader } from "./utils/scrollToSection";
 
 // Hooks
 import { useAuth } from "./hooks/useAuth";
@@ -64,8 +65,11 @@ export default function App() {
   const { products, loading: productsLoading, error: productsError } = useProducts();
   const { activeCategories, featuredHomeCategories, refetch: refetchCategories } = useCategories();
   const [currentView, setCurrentView] = useState<string>(() => pathToView(window.location.pathname));
+  const [navTick, setNavTick] = useState(0);
+  const isInitialHomeMount = useRef(true);
 
   const setView = (targetView: string, replace = false) => {
+    isInitialHomeMount.current = false;
     const targetPath = viewToPath(targetView);
     if (window.location.pathname !== targetPath) {
       if (replace) {
@@ -75,13 +79,16 @@ export default function App() {
       }
     }
     setCurrentView(targetView);
+    setNavTick((n) => n + 1);
   };
 
   useEffect(() => {
     const handlePopState = (event: PopStateEvent) => {
+      isInitialHomeMount.current = false;
       const stateView = event.state?.view;
       const detectedView = stateView || pathToView(window.location.pathname);
       setCurrentView(detectedView);
+      setNavTick((n) => n + 1);
     };
 
     window.addEventListener("popstate", handlePopState);
@@ -92,6 +99,19 @@ export default function App() {
     const initialView = pathToView(window.location.pathname);
     window.history.replaceState({ view: initialView }, "", viewToPath(initialView));
   }, []);
+
+  // Posiciona automaticamente a página na seção correta abaixo do cabeçalho fixo
+  useEffect(() => {
+    if (currentView === "quem-somos") {
+      return scrollToSectionBelowHeader("quem-somos");
+    }
+    if (currentView === "shop") {
+      return scrollToSectionBelowHeader("shop");
+    }
+    if (!isInitialHomeMount.current && navTick > 0) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [currentView, navTick]);
 
   useEffect(() => {
     if (currentView === "quem-somos") {
@@ -287,7 +307,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-offwhite text-charcoal font-sans selection:bg-gold-light selection:text-gold-dark overflow-x-hidden pb-24 lg:pb-0">
+    <div className="min-h-screen flex flex-col justify-between bg-offwhite text-charcoal font-sans selection:bg-gold-light selection:text-gold-dark overflow-x-clip pb-24 lg:pb-0">
       
       {/* Toast Notification Box */}
       <AnimatePresence>
@@ -374,7 +394,6 @@ export default function App() {
                       <button
                         onClick={() => {
                           setView("shop");
-                          window.scrollTo({ top: 300, behavior: "smooth" });
                         }}
                         className="w-full sm:w-auto bg-gold-default hover:bg-gold-dark text-white font-bold py-4 px-8 rounded-full text-xs uppercase tracking-widest transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
                       >
@@ -406,17 +425,6 @@ export default function App() {
                   onToggleWishlist={handleToggleWishlist}
                   onNavigateToShop={() => {
                     setView("shop");
-                    let attempts = 0;
-                    const checkAndScroll = () => {
-                      const el = document.getElementById("shop");
-                      if (el) {
-                        el.scrollIntoView({ behavior: "smooth", block: "start" });
-                      } else if (attempts < 15) {
-                        attempts++;
-                        setTimeout(checkAndScroll, 100);
-                      }
-                    };
-                    setTimeout(checkAndScroll, 300);
                   }}
                 />
               )}
@@ -431,11 +439,8 @@ export default function App() {
 
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                   <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-8">
-                    <span className="inline-block text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-gold-dark font-bold bg-gold-light/60 px-3.5 py-1 rounded-full border border-gold-default/20">
-                      Categorias em Destaque
-                    </span>
-                    <h2 className="font-serif text-2xl sm:text-3xl md:text-4xl text-charcoal font-semibold mt-2.5 tracking-wide">
-                      Navegar pelas Categorias
+                    <h2 className="font-serif text-2xl sm:text-3xl md:text-4xl text-charcoal font-semibold tracking-wide">
+                      Categorias em destaque
                     </h2>
                   </div>
 
@@ -449,7 +454,6 @@ export default function App() {
                           onClick={() => {
                             setSelectedShopCategory(cat.id);
                             setView("shop");
-                            window.scrollTo({ top: 300, behavior: "smooth" });
                           }}
                         />
                       ))}
@@ -461,7 +465,6 @@ export default function App() {
                       onClick={() => {
                         setSelectedShopCategory("all");
                         setView("shop");
-                        window.scrollTo({ top: 0, behavior: "smooth" });
                       }}
                       className="inline-flex items-center gap-2 text-xs uppercase tracking-widest font-bold text-gold-dark hover:text-gold-default transition-colors focus:outline-none cursor-pointer py-2 px-3"
                     >
@@ -476,27 +479,16 @@ export default function App() {
               </section>
 
               {/* Products em Destaque (Featured/Top sellers) */}
-              <section id="featured-products" className="py-24 bg-white">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                  
-                  <div className="flex flex-col sm:flex-row justify-between items-baseline gap-4 mb-16 border-b border-pink-default/15 pb-6">
-                    <div className="text-left space-y-3">
-                      <h2 className="font-serif text-3xl text-charcoal font-semibold tracking-wide flex flex-col sm:flex-row sm:items-center gap-3">
-                        <div className="flex text-gold-default">
-                          {[1, 2, 3, 4, 5].map((i) => (
-                            <Star key={i} size={18} className="fill-current" />
-                          ))}
-                        </div>
-                        <span>Produtos Mais Vendidos</span>
-                      </h2>
-                    </div>
-                    <button
-                      onClick={() => setView("shop")}
-                      className="text-xs font-bold text-gold-dark hover:text-gold-default uppercase tracking-widest flex items-center gap-1 focus:outline-none"
-                    >
-                      <span>Navegar pela Loja</span>
-                      <ArrowRight size={14} />
-                    </button>
+              <section id="featured-products" className="py-12 sm:py-16 md:py-20 bg-gradient-to-b from-white via-offwhite to-pink-light/20 overflow-hidden relative">
+                <div className="absolute inset-0 pointer-events-none opacity-40">
+                  <div className="absolute -top-12 left-1/4 w-72 h-72 rounded-full bg-pink-light/40 blur-3xl" />
+                  <div className="absolute top-1/2 right-10 w-80 h-80 rounded-full bg-gold-light/30 blur-3xl" />
+                </div>
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                  <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-8">
+                    <h2 className="font-serif text-2xl sm:text-3xl md:text-4xl text-charcoal font-semibold tracking-wide">
+                      Produtos mais vendidos
+                    </h2>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 lg:gap-8 items-stretch">
@@ -509,8 +501,7 @@ export default function App() {
                               <div className="h-2 w-1/3 bg-gray-200 rounded" />
                               <div className="h-3 sm:h-4 w-3/4 bg-gray-200 rounded" />
                             </div>
-                            <div className="pt-3 border-t border-pink-default/10 mt-3 flex justify-between">
-                              <div className="h-3 w-1/3 bg-gray-200 rounded" />
+                            <div className="pt-3 border-t border-pink-default/10 mt-3 flex justify-end">
                               <div className="h-6 sm:h-8 w-1/3 bg-gray-200 rounded-lg" />
                             </div>
                           </div>
@@ -549,20 +540,20 @@ export default function App() {
                               <div className="absolute inset-0 bg-charcoal/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
                                 <button
                                   onClick={() => setSelectedProduct(p)}
-                                  className="px-3 sm:px-5 py-2 sm:py-2.5 bg-white text-charcoal font-bold text-[10px] sm:text-xs uppercase tracking-wider rounded-xl shadow-lg hover:bg-gold-default hover:text-white transition-colors cursor-pointer"
+                                  className="px-3 sm:px-5 py-2 sm:py-2.5 bg-white text-charcoal font-bold text-[11px] sm:text-xs uppercase tracking-wider rounded-xl shadow-lg hover:bg-gold-default hover:text-white transition-colors cursor-pointer"
                                 >
                                   Ver Detalhes
                                 </button>
                               </div>
                             </div>
 
-                            {/* Content in strict order: 2. Name -> 3. Badges -> 4. Rating -> 5. Actions / Ver Detalhes */}
+                            {/* Content: Name, badges and product actions */}
                             <div className="p-3 sm:p-5 text-left flex-1 flex flex-col justify-between">
                               <div className="space-y-1.5">
                                 {/* 2. Name */}
                                 <h4
                                   onClick={() => setSelectedProduct(p)}
-                                  className="font-serif text-xs sm:text-sm md:text-base font-bold text-charcoal hover:text-gold-default cursor-pointer transition-colors leading-snug line-clamp-2 min-h-[2.4rem] sm:min-h-[2.7rem]"
+                                  className="font-serif text-sm sm:text-base md:text-lg font-bold text-charcoal hover:text-gold-default cursor-pointer transition-colors leading-snug line-clamp-2 min-h-[2.7rem] sm:min-h-[3rem]"
                                   title={p.name}
                                 >
                                   {p.name}
@@ -583,39 +574,29 @@ export default function App() {
                                   )}
                                 </div>
 
-                                {/* 4. Rating */}
-                                <div className="flex items-center gap-1 text-gold-default pt-0.5">
-                                  <Star size={11} className="fill-current" />
-                                  <span className="text-[10px] sm:text-[11px] font-semibold text-charcoal/75">{p.rating.toFixed(1)}</span>
-                                </div>
                               </div>
 
-                              {/* 5. Ver Detalhes & Comprar Row */}
-                              <div className="pt-2.5 sm:pt-4 border-t border-pink-default/10 mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                <span className="font-serif text-sm sm:text-base md:text-lg font-bold text-gold-dark leading-none">
-                                  R$ {p.price.toFixed(2)}
-                                </span>
-                                <div className="flex items-center gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => setSelectedProduct(p)}
-                                    className="text-[10.5px] sm:text-[11.5px] font-semibold text-gold-dark hover:text-gold-default underline uppercase tracking-wider cursor-pointer"
-                                  >
-                                    Ver detalhes
-                                  </button>
-                                  <button
-                                    onClick={() => {
-                                      if (p.customizable) {
-                                        setSelectedProduct(p);
-                                      } else {
-                                        handleAddToCart(p);
-                                      }
-                                    }}
-                                    className="w-full sm:w-auto px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-charcoal hover:bg-gold-default text-white font-bold text-[9.5px] sm:text-[10.5px] uppercase tracking-wider rounded-lg sm:rounded-xl transition-colors cursor-pointer flex items-center justify-center shrink-0"
-                                  >
-                                    Comprar
-                                  </button>
-                                </div>
+                              {/* Actions */}
+                              <div className="pt-2.5 sm:pt-4 border-t border-pink-default/10 mt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedProduct(p)}
+                                  className="self-start text-[11px] sm:text-xs font-bold text-gold-dark hover:text-gold-default underline uppercase tracking-wider cursor-pointer"
+                                >
+                                  Ver detalhes
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    if (p.customizable) {
+                                      setSelectedProduct(p);
+                                    } else {
+                                      handleAddToCart(p);
+                                    }
+                                  }}
+                                  className="w-full sm:w-auto px-3 sm:px-3.5 py-2 sm:py-2 bg-charcoal hover:bg-gold-default text-white font-bold text-[11px] sm:text-xs uppercase tracking-wider rounded-lg sm:rounded-xl transition-colors cursor-pointer flex items-center justify-center shrink-0"
+                                >
+                                  Comprar
+                                </button>
                               </div>
                             </div>
 
@@ -623,6 +604,16 @@ export default function App() {
                         );
                       })
                     )}
+                  </div>
+
+                  <div className="text-center mt-8 sm:mt-10">
+                    <button
+                      onClick={() => setView("shop")}
+                      className="inline-flex items-center gap-2 text-xs uppercase tracking-widest font-bold text-gold-dark hover:text-gold-default transition-colors focus:outline-none cursor-pointer py-2 px-3"
+                    >
+                      <span>Navegar pela Loja</span>
+                      <ArrowRight size={14} />
+                    </button>
                   </div>
 
                 </div>

@@ -171,7 +171,7 @@ export default function ProductsSection({
         <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 sm:gap-4 bg-offwhite p-3.5 sm:p-4 rounded-2xl border border-pink-default/15 shadow-2xs">
           
           {/* Quick search input (desktop view) */}
-          <div className="hidden md:flex flex-1 relative items-center">
+          <div className="flex w-full md:flex-1 relative items-center">
             <Search size={16} className="absolute left-4 text-charcoal/40" />
             <input
               type="text"

@@ -286,17 +286,11 @@ export function useCategories() {
     return categories.filter((c) => c.active !== false);
   }, [categories]);
 
-  // Categorias destacadas para a Home (ordenadas por home_order e limitadas a 6)
-  // Requisitos cumpridos:
-  // - Quando 4 forem destacadas, 4 aparecem;
-  // - Quando 6 forem destacadas, 6 aparecem;
-  // - Quando 1 for desativada (active === false), exatamente 5 aparecem;
-  // - A ordem home_order é estritamente respeitada.
+  // Todas as categorias ativas destacadas na Home, respeitando a ordem configurada.
   const featuredHomeCategories = useMemo(() => {
     return categories
       .filter((c) => Boolean(c.is_featured_home) && c.active !== false)
-      .sort((a, b) => (a.home_order ?? 0) - (b.home_order ?? 0))
-      .slice(0, 6);
+      .sort((a, b) => (a.home_order ?? 0) - (b.home_order ?? 0));
   }, [categories]);
 
   // Upload de Imagem no Supabase Storage EXCLUSIVAMENTE no bucket 'category-images'

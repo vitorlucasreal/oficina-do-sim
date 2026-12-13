@@ -52,7 +52,7 @@ export default function AboutUs({ onNavigate }: AboutUsProps) {
   return (
     <div className="bg-white text-left min-h-screen">
       {/* Main Hero & History Section */}
-      <section className="py-12 sm:py-20 relative overflow-hidden">
+      <section id="quem-somos" className="py-12 sm:py-20 relative overflow-hidden">
         {/* Background decorative artwork */}
         <div className="absolute inset-0 pointer-events-none opacity-40">
           <div className="absolute -top-16 left-1/3 w-80 h-80 rounded-full bg-pink-light/50 blur-3xl" />

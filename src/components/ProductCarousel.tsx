@@ -151,19 +151,19 @@ export default function ProductCarousel({
         <div className="p-3 sm:p-4 text-left flex flex-col flex-1 justify-between bg-gradient-to-b from-white to-offwhite/50">
           <div className="space-y-1.5">
             {/* 2. Product Name */}
-            <h4 className="font-sans text-[13px] sm:text-[14px] font-semibold text-charcoal group-hover:text-gold-dark transition-colors line-clamp-2 leading-snug min-h-[2.4rem]">
+            <h4 className="font-sans text-[14px] sm:text-[15px] font-bold text-charcoal group-hover:text-gold-dark transition-colors line-clamp-2 leading-snug min-h-[2.7rem]">
               {p.name}
             </h4>
 
             {/* 3. Badges Row below Name */}
             <div className="flex flex-wrap items-center gap-1 min-h-[20px]">
               {p.isBestSeller && (
-                <span className="inline-flex items-center bg-gold-light/60 text-gold-dark text-[8px] sm:text-[8.5px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border border-gold-default/30 whitespace-nowrap">
+                <span className="inline-flex items-center bg-gold-light/60 text-gold-dark text-[9px] sm:text-[9.5px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border border-gold-default/30 whitespace-nowrap">
                   Mais Vendido
                 </span>
               )}
               {p.customizable && (
-                <span className="inline-flex items-center bg-pink-light/70 text-charcoal/80 text-[8px] sm:text-[8.5px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border border-pink-default/25 whitespace-nowrap">
+                <span className="inline-flex items-center bg-pink-light/70 text-charcoal/80 text-[9px] sm:text-[9.5px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border border-pink-default/25 whitespace-nowrap">
                   Personalizável
                 </span>
               )}
@@ -186,7 +186,7 @@ export default function ProductCarousel({
 
           {/* 5. Ver Detalhes */}
           <div className="pt-2 border-t border-pink-default/15 flex items-center justify-between mt-2.5">
-            <span className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-gold-dark group-hover:text-gold-default border-b border-transparent group-hover:border-gold-default pb-0.5 transition-all font-sans whitespace-nowrap">
+            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-gold-dark group-hover:text-gold-default border-b border-transparent group-hover:border-gold-default pb-0.5 transition-all font-sans whitespace-nowrap">
               Ver Detalhes
             </span>
             <ArrowRight size={13} className="text-gold-dark group-hover:text-gold-default group-hover:translate-x-0.5 transition-all" />

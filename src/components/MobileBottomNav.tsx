@@ -50,11 +50,10 @@ export default function MobileBottomNav({
   const handleSearchClick = () => {
     setIsAccountDrawerOpen(false);
     setView("shop");
-    window.scrollTo({ top: 0, behavior: "smooth" });
     setTimeout(() => {
       const searchInput = document.getElementById("mobile-header-search-input") as HTMLInputElement | null;
       if (searchInput) {
-        searchInput.focus();
+        searchInput.focus({ preventScroll: true });
       }
     }, 150);
   };
@@ -67,7 +66,6 @@ export default function MobileBottomNav({
     setIsAccountDrawerOpen(false);
     if (target === "quem-somos") {
       setView("quem-somos");
-      window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (target === "contato") {
       const el = document.getElementById("contato") || document.querySelector("footer");
       if (el) {
@@ -313,7 +311,6 @@ export default function MobileBottomNav({
                 onClick={() => {
                   setIsAccountDrawerOpen(false);
                   setView("shop");
-                  window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
                 className="w-full flex items-center justify-between p-3 rounded-xl hover:bg-pink-light/30 transition-colors text-charcoal cursor-pointer text-left"
               >

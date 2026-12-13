@@ -8,6 +8,7 @@ import {
   Package,
 } from "lucide-react";
 import { User } from "@supabase/supabase-js";
+import { scrollToSectionBelowHeader } from "../utils/scrollToSection";
 
 interface HeaderProps {
   currentView: string;
@@ -84,31 +85,9 @@ export default function Header({
       return;
     }
 
-    const triggerScroll = (id: string) => {
-      let attempts = 0;
-      const checkAndScroll = () => {
-        const el = document.getElementById(id);
-        if (el) {
-          const yOffset = -90;
-          const y = el.getBoundingClientRect().top + window.pageYOffset + yOffset;
-          window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
-        } else if (attempts < 15) {
-          attempts++;
-          setTimeout(checkAndScroll, 100);
-        }
-      };
-      setTimeout(checkAndScroll, currentView === view ? 50 : 250);
-    };
-
-    if (view === "quem-somos") {
-      setView("quem-somos");
+    if (view === "quem-somos" || view === "shop") {
+      setView(view);
       setIsMobileMenuOpen(false);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      return;
-    } else if (view === "shop") {
-      setView("shop");
-      setIsMobileMenuOpen(false);
-      window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
 
@@ -132,10 +111,10 @@ export default function Header({
         </span>
       </div>
 
-      {/* Sticky Main Header */}
+      {/* Main Header */}
       <header
         id="main-header"
-        className="sticky top-0 z-40 bg-[#fdfbf7]/95 backdrop-blur-md border-b border-pink-default/30 transition-all duration-300 shadow-xs relative isolate overflow-visible"
+        className="z-40 bg-[#fdfbf7]/95 backdrop-blur-md border-b border-pink-default/30 transition-all duration-300 shadow-xs relative isolate overflow-visible"
       >
         {/* Background decorative artwork */}
         <div
@@ -378,15 +357,9 @@ export default function Header({
                   mobileSearchInputRef.current?.blur();
                   if (currentView !== "shop") {
                     setView("shop");
+                  } else {
+                    scrollToSectionBelowHeader("shop");
                   }
-                  setTimeout(() => {
-                    const shopEl = document.getElementById("shop");
-                    if (shopEl) {
-                      const yOffset = -90;
-                      const y = shopEl.getBoundingClientRect().top + window.pageYOffset + yOffset;
-                      window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
-                    }
-                  }, 120);
                 }}
                 className="text-charcoal/50 hover:text-gold-dark p-0.5 mr-2 shrink-0 cursor-pointer focus:outline-none"
                 aria-label="Confirmar pesquisa"
@@ -411,15 +384,9 @@ export default function Header({
                     e.currentTarget.blur();
                     if (currentView !== "shop") {
                       setView("shop");
+                    } else {
+                      scrollToSectionBelowHeader("shop");
                     }
-                    setTimeout(() => {
-                      const shopEl = document.getElementById("shop");
-                      if (shopEl) {
-                        const yOffset = -90;
-                        const y = shopEl.getBoundingClientRect().top + window.pageYOffset + yOffset;
-                        window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
-                      }
-                    }, 120);
                   }
                 }}
                 onFocus={() => {
